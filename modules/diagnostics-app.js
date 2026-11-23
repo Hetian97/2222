@@ -152,6 +152,7 @@
     const diagnostics = getDiagnostics();
     if (!diagnostics) return;
     const report = diagnostics.exportReport();
+    report.mcpLogs = typeof window.getMcpBackgroundLogs === 'function' ? window.getMcpBackgroundLogs() : [];
     const blob = new Blob([JSON.stringify(report, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
