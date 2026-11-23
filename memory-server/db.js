@@ -120,6 +120,27 @@ ON memory_active_events(chatId, status, updatedAt DESC);
 CREATE INDEX IF NOT EXISTS idx_memory_active_events_valid_until
 ON memory_active_events(validUntil);
 
+-- Append-only audit trail for plan/event mutations.
+-- Plans used to vanish with no trace (deleted by the panel, purged, or silently
+-- overwritten). This table answers "what happened to that plan" forever.
+CREATE TABLE IF NOT EXISTS memory_active_event_audit (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  eventId TEXT NOT NULL,
+  chatId TEXT NOT NULL,
+  action TEXT NOT NULL,
+  status TEXT,
+  source TEXT,
+  title TEXT,
+  at INTEGER NOT NULL,
+  extra TEXT
+);
+
+CREATE INDEX IF NOT EXISTS idx_memory_active_event_audit_chat_at
+ON memory_active_event_audit(chatId, at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_memory_active_event_audit_event
+ON memory_active_event_audit(eventId, at DESC);
+
 -- Versioned current-state candidates. Shadow candidates never enter retrieval or
 -- prompts; promotion to current is a separate, explicit lifecycle operation.
 CREATE TABLE IF NOT EXISTS memory_current_facts (
@@ -2477,7 +2498,118 @@ function invalidateMemoryCurrentFact(id, status = 'archived') {
   return normalizeCurrentFact(db.prepare('SELECT * FROM memory_current_facts WHERE id = ?').get(safeId));
 }
 
+// 计划/事件的"黑白账"：只追加，永不删除。
+// 任何 create/update/complete/cancel/archive/expire/delete/purge 都记一行，
+// 这样"这条计划什么时候、被谁、以什么动作弄没了"永远查得到。
+function recordActiveEventAudit(entry = {}) {
+  const eventId = String(entry.eventId || '').trim();
+  if (!eventId) return;
+  try {
+    db.prepare(`
+      INSERT INTO memory_active_event_audit
+        (eventId, chatId, action, status, source, title, at, extra)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      eventId,
+      String(entry.chatId || ''),
+      String(entry.action || 'unknown'),
+      String(entry.status || ''),
+      String(entry.source || ''),
+      String(entry.title || '').slice(0, 400),
+      Number(entry.at || Date.now()),
+      entry.extra === undefined ? null : safeJsonStringify(entry.extra)
+    );
+  } catch (error) {
+    // 审计失败绝不能影响主流程
+    console.warn('[memory-server] 写入计划审计失败:', error.message);
+  }
+}
+
+function listActiveEventAudit(filters = {}) {
+  const where = [];
+  const params = [];
+  if (filters.chatId) {
+    where.push('chatId = ?');
+    params.push(String(filters.chatId));
+  }
+  if (filters.eventId) {
+    where.push('eventId = ?');
+    params.push(String(filters.eventId));
+  }
+  if (filters.action) {
+    where.push('action = ?');
+    params.push(String(filters.action));
+  }
+  const limit = Math.min(500, Math.max(1, Number(filters.limit || 100)));
+  params.push(limit);
+  return db.prepare(`
+    SELECT * FROM memory_active_event_audit
+    ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+    ORDER BY at DESC, id DESC
+    LIMIT ?
+  `).all(...params);
+}
+
+// 把"时间窗已经过去、但状态还停在 candidate/planned/active"的记录真正标成 expired。
+// 面板上一直显示它们"已过期"却删不掉，就是因为状态从没落地。
+// 返回本次落地了多少条。
+function expireStaleMemoryActiveEvents(options = {}) {
+  const now = Number(options.now || Date.now());
+  const chatId = String(options.chatId || '').trim();
+  const where = [
+    "status IN ('candidate', 'planned', 'active')",
+    // 还在等角色答复的征询句有单独的到期处理，这里不动
+    '(awaitingConfirmation IS NULL OR awaitingConfirmation = 0 OR COALESCE(confirmDeadline, 0) <= ?)',
+    // 只按"计划自己的时间窗"判断，绝不用 updatedAt 兜底
+    // （否则没有任何日期的计划会在创建后立刻被判定过期）
+    'COALESCE(NULLIF(validUntil, 0), NULLIF(startAt, 0), NULLIF(endAt, 0)) IS NOT NULL',
+    'COALESCE(NULLIF(validUntil, 0), NULLIF(startAt, 0), NULLIF(endAt, 0)) < ?'
+  ];
+  const params = [now, now];
+  if (chatId) {
+    where.push('chatId = ?');
+    params.push(chatId);
+  }
+  const rows = db.prepare(`
+    SELECT id, chatId, title, status FROM memory_active_events
+    WHERE ${where.join(' AND ')}
+  `).all(...params);
+  if (!rows.length) return { expired: 0, ids: [] };
+
+  const update = db.prepare(`
+    UPDATE memory_active_events
+    SET status = 'expired', archivedAt = COALESCE(archivedAt, ?), updatedAt = ?
+    WHERE id = ?
+  `);
+  const run = db.transaction(items => {
+    for (const row of items) {
+      update.run(now, now, row.id);
+      recordActiveEventAudit({
+        eventId: row.id,
+        chatId: row.chatId,
+        action: 'expire',
+        status: 'expired',
+        source: 'system',
+        title: row.title,
+        extra: { previousStatus: row.status, reason: 'time_window_passed' },
+        at: now
+      });
+    }
+  });
+  run(rows);
+
+  return { expired: rows.length, ids: rows.map(row => row.id) };
+}
+
 function listMemoryActiveEvents(filters = {}) {
+  // 每次读之前先把"时间窗已过"的落地成 expired，保证面板/清理看到的是真实状态
+  if (filters.skipExpire !== true) {
+    try {
+      expireStaleMemoryActiveEvents({ chatId: filters.chatId || '' });
+    } catch (error) {
+      console.warn('[memory-server] 过期落地失败:', error.message);
+    }
+  }
   const where = [];
   const params = [];
   if (filters.chatId) {
@@ -2513,6 +2645,7 @@ function upsertMemoryActiveEvent(input = {}) {
     ? String(input.surfaceMode || 'on_reference')
     : 'on_reference';
   const id = String(input.id || `active_event_${now}_${crypto.randomBytes(4).toString('hex')}`);
+  const previous = db.prepare('SELECT id, status, title FROM memory_active_events WHERE id = ?').get(id);
   const aliases = [...new Set((Array.isArray(input.aliases) ? input.aliases : [])
     .map(value => String(value || '').trim()).filter(Boolean))].slice(0, 24);
   const sourceMemoryIds = [...new Set((Array.isArray(input.sourceMemoryIds) ? input.sourceMemoryIds : [])
@@ -2547,6 +2680,26 @@ function upsertMemoryActiveEvent(input = {}) {
     awaitingConfirmation, confirmDeadline,
     Number(input.createdAt || now), now, archivedAt
   );
+
+  // 审计：谁在什么时候把它变成了什么状态（手工/自动/系统）
+  const manual = input.evidence && input.evidence.manual === true;
+  let action = previous ? 'update' : 'create';
+  if (previous && previous.status !== status) {
+    if (status === 'completed') action = 'complete';
+    else if (status === 'cancelled') action = 'cancel';
+    else if (status === 'archived') action = 'archive';
+    else if (status === 'expired') action = 'expire';
+  }
+  recordActiveEventAudit({
+    eventId: id,
+    chatId,
+    action,
+    status,
+    source: manual ? 'manual' : (input.auditSource || 'auto'),
+    title,
+    extra: previous ? { previousStatus: previous.status } : undefined
+  });
+
   return normalizeActiveEvent(db.prepare('SELECT * FROM memory_active_events WHERE id = ?').get(id));
 }
 
@@ -2555,11 +2708,23 @@ function archiveMemoryActiveEvent(id, status = 'archived') {
   if (!safeId) throw new Error('id is required');
   const safeStatus = ['completed', 'cancelled', 'expired', 'archived'].includes(String(status)) ? String(status) : 'archived';
   const now = Date.now();
+  const previous = db.prepare('SELECT chatId, status, title FROM memory_active_events WHERE id = ?').get(safeId);
   db.prepare(`
     UPDATE memory_active_events
     SET status = ?, archivedAt = ?, updatedAt = ?
     WHERE id = ?
   `).run(safeStatus, now, now, safeId);
+  if (previous) {
+    recordActiveEventAudit({
+      eventId: safeId,
+      chatId: previous.chatId,
+      action: safeStatus === 'archived' ? 'archive' : safeStatus,
+      status: safeStatus,
+      source: 'panel',
+      title: previous.title,
+      extra: { previousStatus: previous.status }
+    });
+  }
   return normalizeActiveEvent(db.prepare('SELECT * FROM memory_active_events WHERE id = ?').get(safeId));
 }
 
@@ -2568,7 +2733,18 @@ function archiveMemoryActiveEvent(id, status = 'archived') {
 function deleteMemoryActiveEvent(id) {
   const safeId = String(id || '').trim();
   if (!safeId) throw new Error('id is required');
+  const previous = db.prepare('SELECT chatId, status, title FROM memory_active_events WHERE id = ?').get(safeId);
   const result = db.prepare('DELETE FROM memory_active_events WHERE id = ?').run(safeId);
+  if (previous && result.changes > 0) {
+    recordActiveEventAudit({
+      eventId: safeId,
+      chatId: previous.chatId,
+      action: 'delete',
+      status: previous.status,
+      source: 'panel',
+      title: previous.title
+    });
+  }
   return { id: safeId, deleted: result.changes > 0 };
 }
 
@@ -2576,20 +2752,7 @@ function deleteMemoryActiveEvent(id) {
 const FINISHED_ACTIVE_EVENT_STATUSES = ['completed', 'cancelled', 'expired', 'archived'];
 
 function purgeFinishedMemoryActiveEvents(filters = {}) {
-  const chatId = String(filters.chatId || '').trim();
-  const placeholders = FINISHED_ACTIVE_EVENT_STATUSES.map(() => '?').join(', ');
-  const params = [...FINISHED_ACTIVE_EVENT_STATUSES];
-  let sql = `DELETE FROM memory_active_events WHERE status IN (${placeholders})`;
-  if (chatId) {
-    sql += ' AND chatId = ?';
-    params.push(chatId);
-  }
-  const result = db.prepare(sql).run(...params);
-  return {
-    chatId,
-    statuses: [...FINISHED_ACTIVE_EVENT_STATUSES],
-    deleted: Number(result.changes || 0)
-  };
+  return purgeMemoryActiveEvents({ chatId: filters.chatId, scope: 'all-finished' });
 }
 
 // 按作用域批量清理（管理面板的两个清理按钮）。
@@ -2601,16 +2764,44 @@ const ARCHIVED_PURGE_STATUSES = ['archived'];
 function purgeMemoryActiveEvents(filters = {}) {
   const chatId = String(filters.chatId || '').trim();
   const scope = String(filters.scope || 'finished') === 'archived' ? 'archived' : 'finished';
+  // 清理之前先把"时间窗已过"的落地成 expired，
+  // 否则面板上显示的"已过期"条目删不掉（状态还停在 planned）
+  if (scope === 'finished') {
+    try {
+      expireStaleMemoryActiveEvents({ chatId });
+    } catch (error) {
+      console.warn('[memory-server] 清理前过期落地失败:', error.message);
+    }
+  }
   const statuses = scope === 'archived' ? ARCHIVED_PURGE_STATUSES : FINISHED_PURGE_STATUSES;
   const placeholders = statuses.map(() => '?').join(', ');
   const params = [...statuses];
-  let sql = `DELETE FROM memory_active_events WHERE status IN (${placeholders})`;
+  let whereSql = `status IN (${placeholders})`;
   if (chatId) {
-    sql += ' AND chatId = ?';
+    whereSql += ' AND chatId = ?';
     params.push(chatId);
   }
-  const result = db.prepare(sql).run(...params);
-  return { chatId, scope, statuses: [...statuses], deleted: Number(result.changes || 0) };
+  // 先把要删的读出来记进审计，再删 —— 这样"谁删了哪条"永久可查
+  const doomed = db.prepare(`SELECT id, chatId, status, title FROM memory_active_events WHERE ${whereSql}`).all(...params);
+  const result = db.prepare(`DELETE FROM memory_active_events WHERE ${whereSql}`).run(...params);
+  for (const row of doomed) {
+    recordActiveEventAudit({
+      eventId: row.id,
+      chatId: row.chatId,
+      action: 'purge',
+      status: row.status,
+      source: 'panel',
+      title: row.title,
+      extra: { scope }
+    });
+  }
+  return {
+    chatId,
+    scope,
+    statuses: [...statuses],
+    deleted: Number(result.changes || 0),
+    audited: doomed.length
+  };
 }
 
 // 物理删除单条事实。这张表只有指向自己的外键（supersedes 版本链，ON DELETE SET NULL），
@@ -2858,6 +3049,9 @@ module.exports = {
   deleteMemoryActiveEvent,
   purgeFinishedMemoryActiveEvents,
   purgeMemoryActiveEvents,
+  expireStaleMemoryActiveEvents,
+  recordActiveEventAudit,
+  listActiveEventAudit,
   applyMemoryActiveEventWrites,
   listMemoryCurrentFacts,
   listActivePlanContext,

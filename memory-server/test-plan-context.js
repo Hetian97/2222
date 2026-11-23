@@ -25,6 +25,8 @@ const {
   deleteMemoryActiveEvent,
   purgeFinishedMemoryActiveEvents,
   purgeMemoryActiveEvents,
+  expireStaleMemoryActiveEvents,
+  listActiveEventAudit,
   promoteMemoryCurrentFact,
   invalidateMemoryCurrentFact,
   deleteMemoryCurrentFact,
@@ -698,6 +700,51 @@ try {
     ((reviveWrite.result && reviveWrite.result.skipped) || []).some(item => item.reason === 'event_already_finished'),
     '跳过原因必须记录 event_already_finished'
   );
+
+  // ---- 过期落地：时间窗已过的 planned 必须真的变成 expired，然后能被清理 ----
+  const stalePast = Date.now() - 3 * 24 * 60 * 60 * 1000;
+  const staleId = upsertMemoryActiveEvent({
+    chatId: 'chat-1',
+    title: '上个月就该做完的事',
+    status: 'planned',
+    startAt: stalePast,
+    validUntil: stalePast + 60 * 60 * 1000,
+    evidence: { manual: true }
+  }).id;
+  const expiredRun = expireStaleMemoryActiveEvents({ chatId: 'chat-1' });
+  assert.ok(expiredRun.expired >= 1, '过期落地至少要处理这一条');
+  const staleRow = listMemoryActiveEvents({ chatId: 'chat-1', includeArchived: true, limit: 200, skipExpire: true })
+    .find(event => event.id === staleId);
+  assert.strictEqual(staleRow.status, 'expired', '时间窗已过的计划必须被标成 expired');
+
+  const purgeStale = purgeMemoryActiveEvents({ chatId: 'chat-1', scope: 'finished' });
+  assert.ok(purgeStale.deleted >= 1, 'expired 的计划必须能被清理删掉');
+
+  // ---- 审计：create / complete / delete / purge / expire 都要留痕 ----
+  const auditCreate = upsertMemoryActiveEvent({
+    chatId: 'chat-1',
+    title: '审计用计划',
+    status: 'planned',
+    startAt: Date.now() + 6 * 60 * 60 * 1000,
+    validUntil: Date.now() + 24 * 60 * 60 * 1000,
+    evidence: { manual: true }
+  });
+  upsertMemoryActiveEvent({ ...auditCreate, status: 'completed' });
+  upsertMemoryActiveEvent({ ...auditCreate, status: 'completed' }); // 重复完成不应再记一条 complete
+  deleteMemoryActiveEvent(auditCreate.id);
+
+  const auditRows = listActiveEventAudit({ chatId: 'chat-1', eventId: auditCreate.id, limit: 50 });
+  const actions = auditRows.map(row => row.action);
+  assert.ok(actions.includes('create'), '审计必须记录 create');
+  assert.ok(actions.includes('complete'), '审计必须记录 complete');
+  assert.ok(actions.includes('delete'), '审计必须记录 delete');
+  assert.ok(auditRows.some(row => row.source === 'manual'), '审计必须区分手工来源');
+  assert.strictEqual(actions.filter(a => a === 'complete').length, 1, '状态没变时不应重复记 complete');
+
+  const auditPurge = listActiveEventAudit({ chatId: 'chat-1', action: 'purge', limit: 50 });
+  assert.ok(auditPurge.length >= 1, '清理必须把每一条被删的都记进审计');
+  const auditExpire = listActiveEventAudit({ chatId: 'chat-1', action: 'expire', limit: 50 });
+  assert.ok(auditExpire.length >= 1, '过期落地必须记进审计');
 
   console.log('Active plan context tests passed.');
 } finally {

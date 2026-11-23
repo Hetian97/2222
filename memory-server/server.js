@@ -47,6 +47,8 @@ const {
   deleteMemoryActiveEvent,
   purgeFinishedMemoryActiveEvents,
   purgeMemoryActiveEvents,
+  expireStaleMemoryActiveEvents,
+  listActiveEventAudit,
   applyMemoryActiveEventWrites,
   listMemoryCurrentFacts,
   listActivePlanContext,
@@ -4229,6 +4231,23 @@ const server = http.createServer(async (req, res) => {
       sendJson(res, 200, { ok: true, ...result });
     } catch (error) {
       sendJson(res, 400, { ok: false, error: error.message || String(error) });
+    }
+    return;
+  }
+
+  // 计划变更审计（只读）：谁在什么时候把哪条计划改成了什么状态、或者删掉了
+  if (pathname === '/memory/active-events/audit' && req.method === 'GET') {
+    try {
+      const query = new URL(req.url, 'http://localhost').searchParams;
+      const entries = listActiveEventAudit({
+        chatId: query.get('chatId') || '',
+        eventId: query.get('eventId') || '',
+        action: query.get('action') || '',
+        limit: query.get('limit') || 100
+      });
+      sendJson(res, 200, { ok: true, count: entries.length, entries });
+    } catch (error) {
+      sendJson(res, 500, { ok: false, error: error.message || String(error) });
     }
     return;
   }
