@@ -196,6 +196,7 @@ class PromptManager {
 # 长期记忆
 {{longTermMemoryContext}}
 {{multiLayeredSummaryContext_group}}
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
 {{linkedMemoryContext}}
 
 # 可用表情包
@@ -260,6 +261,7 @@ class PromptManager {
 # 上下文参考 (你必须阅读并遵守)
 {{longTermMemoryContext}}
 {{worldBookContent}}
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
 {{linkedMemoryContext}}
 - **这是你们最近的对话历史**:
 {{historySliceStr}}
@@ -289,6 +291,7 @@ class PromptManager {
 # 长期记忆 (你必须严格遵守的事实)
 {{longTermMemoryContext}}
 
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
 {{linkedMemoryContext}}
 - **你们最后的对话摘要**: 
 {{historySliceStr}}

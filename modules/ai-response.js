@@ -3381,7 +3381,7 @@ ${linkedContents}
 
           linkedChatsWithTimestamps.sort((a, b) => b.latestTimestamp - a.latestTimestamp);
 
-          linkedMemoryContext += `\n\n# 参考记忆 (至关重要！你必须【主动】将这些参考记忆中的【关键信息和事件】，自然地融入到当前的对话中，以体现你拥有完整的记忆。不要只是被动等待用户提问！)\n`;
+          linkedMemoryContext += `\n\n# 参考记忆\n`;
 
           for (const item of linkedChatsWithTimestamps) {
             const linkedChat = item.chat;
@@ -3455,7 +3455,7 @@ ${linkedContents}
               };
             }).filter(Boolean);
             linkedChatsWithTimestamps.sort((a, b) => b.latestTimestamp - a.latestTimestamp);
-            linkedMemoryContext += `\n\n# 参考记忆 (至关重要！群内角色必须【主动】将这些参考记忆中的【关键信息和事件】，自然地融入到当前的对话中，以体现你们拥有完整的共同记忆。)\n`;
+            linkedMemoryContext += `\n\n# 参考记忆\n`;
             for (const item of linkedChatsWithTimestamps) {
               const linkedChat = item.chat;
               const prefix = linkedChat.isGroup ? '[群聊]' : '[私聊]';
@@ -3978,7 +3978,7 @@ ${linkedContents}
 
             linkedChatsWithTimestamps.sort((a, b) => b.latestTimestamp - a.latestTimestamp);
 
-            linkedMemoryContext += `\n\n# 参考记忆 (至关重要！你必须【主动】将这些参考记忆中的【关键信息和事件】，自然地融入到当前的对话中，以体现你拥有完整的记忆。不要只是被动等待用户提问！)\n`;
+            linkedMemoryContext += `\n\n# 参考记忆\n`;
 
             for (const item of linkedChatsWithTimestamps) {
               const linkedChat = item.chat;

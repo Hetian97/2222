@@ -452,6 +452,7 @@
 {{memoryModeContext}}
 {{multiLayeredSummaryContext_group}}
 
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
 {{linkedMemoryContext}}
 {{musicContext}}
 {{sharedContext}}
@@ -560,6 +561,7 @@
 
 {{longTermMemoryContext}}
 
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
 {{linkedMemoryContext}}
 
 # 对话历史 / 最后一段剧情摘要
@@ -641,6 +643,7 @@
 
 {{longTermMemoryContext}}
 
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
 {{linkedMemoryContext}}
 
 # 对话历史 / 最后一段剧情摘要
@@ -692,6 +695,7 @@
 # 上下文参考 (你必须阅读并遵守)
 {{longTermMemoryContext}}
 {{worldBookContent}}
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
 {{linkedMemoryContext}}
 - **这是你们最近的对话历史**:
 {{historySliceStr}}
