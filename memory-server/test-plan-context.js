@@ -672,6 +672,33 @@ try {
     'LIKE 通配符必须被转义，不能变成全表匹配'
   );
 
+  // ---- 回归：已完成的计划不能被自动抽取"复活" ----
+  const reviveClause = '我明天要去医院复诊。';
+  const reviveShadow = runActiveEventExtractionShadow([], {
+    query: reviveClause,
+    timeZone: 'Asia/Shanghai',
+    sourceScope: privateUser,
+    writesEnabled: true
+  });
+  const reviveLog1 = succeededSearch('c-revive-1', reviveClause, {
+    activeEventShadow: { extraction: reviveShadow, sourceScope: reviveShadow.sourceScope, timeZone: 'Asia/Shanghai' }
+  });
+  const revived = applyMemoryActiveEventWrites(reviveLog1, { writesEnabled: true }).events[0];
+  assert.strictEqual(revived.status, 'planned');
+  upsertMemoryActiveEvent({ ...revived, status: 'completed', awaitingConfirmation: false });
+
+  const reviveLog2 = succeededSearch('c-revive-2', reviveClause, {
+    activeEventShadow: { extraction: reviveShadow, sourceScope: reviveShadow.sourceScope, timeZone: 'Asia/Shanghai' }
+  });
+  const reviveWrite = applyMemoryActiveEventWrites(reviveLog2, { writesEnabled: true });
+  const afterRevive = listMemoryActiveEvents({ chatId: 'chat-1', includeArchived: true, limit: 200 })
+    .find(event => event.id === revived.id);
+  assert.strictEqual(afterRevive.status, 'completed', '已完成的计划不得被自动抽取复活成 planned');
+  assert.ok(
+    ((reviveWrite.result && reviveWrite.result.skipped) || []).some(item => item.reason === 'event_already_finished'),
+    '跳过原因必须记录 event_already_finished'
+  );
+
   console.log('Active plan context tests passed.');
 } finally {
   db.close();

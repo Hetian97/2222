@@ -3,6 +3,9 @@ const TimeZoneUtils = require('./server-time-zone-utils');
 
 const WRITE_VERSION = 'active-event-write-v1';
 
+// 「已经结束」的状态：这些记录不允许被自动抽取重新变成 planned/active
+const FINISHED_EVENT_STATUSES = ['completed', 'cancelled', 'expired', 'archived'];
+
 // 征询句的定案窗口：超过这个时间还没等到角色表态，就按过期处理（不再挂在那儿）
 const CONFIRM_WINDOW_MS = 24 * 60 * 60 * 1000;
 
@@ -369,6 +372,13 @@ function planActiveEventWrites(log, existingEvents = [], options = {}) {
       }
       const id = deterministicEventId(chatId, clause, temporalWindow);
       const existing = eventsById.get(id);
+      // 已完成/已取消/已过期/已归档的旧记录，绝不能被自动抽取"复活"成 planned。
+      // 否则用户标成"已完成"的计划会从「已完成」消失、跑到「生效中」，
+      // 并被每轮注入，导致角色反复提一件早就做完的事。
+      if (existing && FINISHED_EVENT_STATUSES.includes(String(existing.status))) {
+        skipped.push({ action, clause, reason: 'event_already_finished' });
+        continue;
+      }
       // 征询句：先建「待确认」候选，等角色下一轮答复后再定案（期间不注入提示词）
       const awaitingConfirmation = proposal.awaitingConfirmation === true;
       const stillPending = awaitingConfirmation || (existing && Number(existing.awaitingConfirmation || 0) === 1);
@@ -412,6 +422,11 @@ function planActiveEventWrites(log, existingEvents = [], options = {}) {
       const existing = eventsById.get(targetId);
       if (!existing) {
         skipped.push({ action, clause, reason: 'referenced_event_missing' });
+        continue;
+      }
+      // 已经结束的记录不再被"更新/完成/取消"改写（避免重命名、翻状态）
+      if (FINISHED_EVENT_STATUSES.includes(String(existing.status))) {
+        skipped.push({ action, clause, reason: 'event_already_finished' });
         continue;
       }
       const status = action === 'complete_candidate'
