@@ -223,6 +223,8 @@
 {{multiLayeredSummaryContext}}
 {{todoListContext}}
 {{periodSummaryContext}}
+（关联记忆仅作背景：仅当话题相关时才自然提及；不相关就不要主动提起，也不要硬塞进来。）
+{{linkedMemoryContext}}
 
 ## 4. 关键关系
 

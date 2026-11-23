@@ -83,6 +83,13 @@ body.prompt-entry-ui-ready .prompt-entry-backing-input {
   opacity: .58;
 }
 
+/* 搜索过滤靠 card.hidden 切换；.prompt-entry-card 自己的 display 会覆盖浏览器默认的
+   [hidden] { display: none }，所以必须显式声明，否则搜索框看起来"没反应" */
+.prompt-entry-card[hidden],
+.prompt-entry-empty[hidden] {
+  display: none !important;
+}
+
 .prompt-entry-index {
   color: #a3a3aa;
   font: 11px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace;

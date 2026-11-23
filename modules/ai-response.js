@@ -5016,6 +5016,45 @@ ${getActiveThoughtsPrompt()}
             resolvedMemoryContextForPrompt = getMemoryContextForPrompt(chat);
           }
 
+          // 关联记忆（其它会话的最近对话）：单聊模板里的 {{linkedMemoryContext}} 用
+          let linkedMemoryContext = '';
+          const linkedMemoryCountSingle = chat.settings.linkedMemoryCount || 10;
+          if (Array.isArray(chat.settings.linkedMemoryChatIds) && chat.settings.linkedMemoryChatIds.length > 0) {
+            const idsToMountSingle = chat.settings.linkedMemoryChatIds.filter(id => id !== chatId);
+            if (idsToMountSingle.length > 0) {
+              const linkedChatsSingle = idsToMountSingle.map(id => {
+                const linkedChat = state.chats[id];
+                if (!linkedChat) return null;
+                const lastMsg = linkedChat.history.slice(-1)[0];
+                return { chat: linkedChat, latestTimestamp: lastMsg ? lastMsg.timestamp : 0 };
+              }).filter(Boolean);
+              linkedChatsSingle.sort((a, b) => b.latestTimestamp - a.latestTimestamp);
+              linkedMemoryContext += `\n\n# 参考记忆\n`;
+              for (const item of linkedChatsSingle) {
+                const linkedChat = item.chat;
+                const prefix = linkedChat.isGroup ? '[群聊]' : '[私聊]';
+                const timeAgo = item.latestTimestamp > 0 ? ` (最后互动于 ${formatTimeAgo(item.latestTimestamp)})` : '';
+                linkedMemoryContext += `\n## --- 来自${prefix}“${linkedChat.name}”的参考记忆${timeAgo} ---\n`;
+                const recentHistory = linkedChat.history.slice(-linkedMemoryCountSingle)
+                  .filter(msg => !String(msg.content).includes('已被用户删除') && msg.type !== 'thought_chain_block');
+                if (recentHistory.length > 0) {
+                  recentHistory.forEach(msg => {
+                    const sender = msg.role === 'user' ? (linkedChat.settings.myNickname || '我') : (msg.senderName || linkedChat.name);
+                    let contentText = String(msg.content);
+                    if (msg.type === 'ai_image' || msg.type === 'user_photo') {
+                      contentText = `[发送了一张图片，描述为：${msg.content}]`;
+                    } else if (msg.type === 'voice_message') {
+                      contentText = `[发送了一条语音，内容是：${msg.content}]`;
+                    }
+                    linkedMemoryContext += `(${formatTimeAgo(msg.timestamp)}) ${sender}: ${contentText}\n`;
+                  });
+                } else {
+                  linkedMemoryContext += "(暂无有效聊天记录)\n";
+                }
+              }
+            }
+          }
+
           const contextMapSingle = {
             'thoughtChainContextHead': thoughtChainContextHead,
             'thoughtChainContextMiddle': thoughtChainContextMiddle,
@@ -5035,6 +5074,7 @@ ${getActiveThoughtsPrompt()}
             'multiLayeredSummaryContext': multiLayeredSummaryContext,
             'todoListContext': todoListContext,
             'periodSummaryContext': periodSummaryContext,
+            'linkedMemoryContext': linkedMemoryContext,
             'chat.name': chat.name,
             'myNickname': myNickname,
             'myPersona': chat.settings.myPersona || '普通用户',
