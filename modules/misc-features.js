@@ -4137,9 +4137,10 @@
   }
 
   async function callScheduleAI(chat, prompt) {
-    const proxyUrl = chat.apiOverride?.proxyUrl || state.apiConfig.proxyUrl;
-    const apiKey = getScheduleApiKey(chat.apiOverride?.apiKey || state.apiConfig.apiKey);
-    const model = chat.apiOverride?.model || state.apiConfig.model;
+    const scheduleApi = window.EPhoneApi.other();
+    const proxyUrl = scheduleApi.proxyUrl;
+    const apiKey = getScheduleApiKey(scheduleApi.apiKey);
+    const model = scheduleApi.model;
 
     if (!proxyUrl || !apiKey || !model) {
       throw new Error('API配置不完整，请先检查全局API或角色API设置。');

@@ -15,7 +15,7 @@
   }
 
   async function callGreenRiverModel(systemPrompt, userPrompt, temperature = 0.75, signal) {
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !model) throw new Error('请先完成API设置');
     const messages = [{ role: 'user', content: userPrompt }];
     let response;

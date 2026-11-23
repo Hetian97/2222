@@ -36,7 +36,7 @@
     btn.style.pointerEvents = 'none';
     btn.textContent = '进货中...';
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey) {
       alert("请先配置API！");
       btn.style.pointerEvents = 'auto';

@@ -559,32 +559,14 @@
 
   async function getAvatarDescriptionFromApi(base64Url) {
 
-    // 优先使用识图API，其次副API，最后主API
-    const useVisionApi = state.apiConfig.visionProxyUrl && state.apiConfig.visionApiKey && state.apiConfig.visionModel;
-    const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-    const {
-      proxyUrl,
-      apiKey,
-      model
-    } = useVisionApi
-        ?
-        {
-          proxyUrl: state.apiConfig.visionProxyUrl,
-          apiKey: state.apiConfig.visionApiKey,
-          model: state.apiConfig.visionModel
-        }
-        : useSecondaryApi
-        ?
-        {
-          proxyUrl: state.apiConfig.secondaryProxyUrl,
-          apiKey: state.apiConfig.secondaryApiKey,
-          model: state.apiConfig.secondaryModel
-        } :
-        state.apiConfig;
-
-    if (!proxyUrl || !apiKey || !model) {
-      throw new Error("主API和副API均未配置或配置不完整。");
+    // 头像识别固定使用识图 API
+    const visionApi = window.state?.apiConfig || {};
+    if (!visionApi.visionProxyUrl || !visionApi.visionApiKey || !visionApi.visionModel) {
+      throw new Error("请先配置识图 API，再使用头像识别。");
     }
+    const proxyUrl = visionApi.visionProxyUrl;
+    const apiKey = visionApi.visionApiKey;
+    const model = visionApi.visionModel;
 
     const prompt = `请为这张图片起一个简洁的、适合作为头像库标签的名字。例如："微笑自拍"、"阳光下的猫咪"、"蓝发动漫少女"。请直接回答名字，不要加任何多余的解释。`;
 

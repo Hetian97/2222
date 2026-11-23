@@ -96,7 +96,7 @@
   }
 
   async function callDiscussionAi(systemPrompt, userPrompt, history = [], temperature = 0.7, maxTokens = 300) {
-    const api = window.state?.apiConfig || {};
+    const api = window.EPhoneApi?.chat(window.state?.chats?.[state.discussion?.chatId]) || window.state?.apiConfig || {};
     if (!api.proxyUrl || !api.apiKey || !api.model) throw new Error('请先在 API 设置中配置模型。');
     const isGemini = String(api.proxyUrl).includes('generativelanguage');
     let response;

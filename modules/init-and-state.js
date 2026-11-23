@@ -509,6 +509,10 @@ document.addEventListener('DOMContentLoaded', () => {
       secondaryProxyUrl: '',
       secondaryApiKey: '',
       secondaryModel: '',
+      allowSecondaryFallbackToMain: false,
+      summaryProxyUrl: '',
+      summaryApiKey: '',
+      summaryModel: '',
       backgroundProxyUrl: '',
       backgroundApiKey: '',
       backgroundModel: '',
@@ -588,6 +592,17 @@ document.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem('mcp-supports-tools') !== null) state.apiConfig.mcpSupportsTools = localStorage.getItem('mcp-supports-tools') !== 'false';
     if (localStorage.getItem('mcp-supports-prefill') !== null) state.apiConfig.mcpSupportsPrefill = localStorage.getItem('mcp-supports-prefill') === 'true';
     if (localStorage.getItem('mcp-supports-sampling') !== null) state.apiConfig.mcpSupportsSampling = localStorage.getItem('mcp-supports-sampling') !== 'false';
+
+    if (localStorage.getItem('summary-proxy-url') !== null) state.apiConfig.summaryProxyUrl = localStorage.getItem('summary-proxy-url');
+    if (localStorage.getItem('summary-api-key') !== null) state.apiConfig.summaryApiKey = localStorage.getItem('summary-api-key');
+    if (localStorage.getItem('summary-model') !== null) state.apiConfig.summaryModel = localStorage.getItem('summary-model');
+    if (localStorage.getItem('secondary-fallback-main') !== null) state.apiConfig.allowSecondaryFallbackToMain = localStorage.getItem('secondary-fallback-main') === 'true';
+    // 迁移：旧副 API 曾用于记忆总结，首次升级时复制为记忆总结 API
+    if (!state.apiConfig.summaryProxyUrl && !state.apiConfig.summaryApiKey && !state.apiConfig.summaryModel) {
+      state.apiConfig.summaryProxyUrl = state.apiConfig.secondaryProxyUrl || '';
+      state.apiConfig.summaryApiKey = state.apiConfig.secondaryApiKey || '';
+      state.apiConfig.summaryModel = state.apiConfig.secondaryModel || '';
+    }
 
     if (localStorage.getItem('github-proxy-enabled') !== null) {
       state.apiConfig.githubProxyEnable = localStorage.getItem('github-proxy-enabled') === 'true';

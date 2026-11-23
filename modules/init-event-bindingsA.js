@@ -2045,6 +2045,16 @@ window.initEventBindingsA = async function(state, db) {
       // 优先使用手写输入框的值，如果为空则使用下拉框的值
       const secondaryModelInput = document.getElementById('secondary-model-input').value.trim();
       state.apiConfig.secondaryModel = secondaryModelInput || document.getElementById('secondary-model-select').value;
+
+      state.apiConfig.allowSecondaryFallbackToMain = document.getElementById('secondary-fallback-main').checked;
+      localStorage.setItem('secondary-fallback-main', String(state.apiConfig.allowSecondaryFallbackToMain));
+      state.apiConfig.summaryProxyUrl = document.getElementById('summary-proxy-url').value.trim();
+      state.apiConfig.summaryApiKey = document.getElementById('summary-api-key').value.trim();
+      const summaryModelInput = document.getElementById('summary-model-input').value.trim();
+      state.apiConfig.summaryModel = summaryModelInput || document.getElementById('summary-model-select').value;
+      localStorage.setItem('summary-proxy-url', state.apiConfig.summaryProxyUrl);
+      localStorage.setItem('summary-api-key', state.apiConfig.summaryApiKey);
+      localStorage.setItem('summary-model', state.apiConfig.summaryModel);
       
       state.apiConfig.backgroundProxyUrl = document.getElementById('background-proxy-url').value.trim();
       state.apiConfig.backgroundApiKey = document.getElementById('background-api-key').value.trim();
@@ -2379,6 +2389,13 @@ window.initEventBindingsA = async function(state, db) {
 
     document.getElementById('fetch-secondary-models-btn').addEventListener('click', () => {
       fetchModels('secondary-proxy-url', 'secondary-api-key', 'secondary-model-select');
+    });
+
+    document.getElementById('fetch-summary-models-btn')?.addEventListener('click', () => {
+      fetchModels('summary-proxy-url', 'summary-api-key', 'summary-model-select');
+    });
+    document.getElementById('summary-model-select')?.addEventListener('change', (e) => {
+      if (e.target.value) document.getElementById('summary-model-input').value = e.target.value;
     });
 
     document.getElementById('fetch-background-models-btn').addEventListener('click', () => {

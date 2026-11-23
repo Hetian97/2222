@@ -2023,10 +2023,7 @@ async function executeVectorExtraction(chat, messages, updateTimestamp = false) 
 
   showToast('正在提取变量记忆...', 'info');
   const apiConfig = window.state.apiConfig;
-  const useSecondary = apiConfig.secondaryProxyUrl && apiConfig.secondaryApiKey && apiConfig.secondaryModel;
-  const proxyUrl = useSecondary ? apiConfig.secondaryProxyUrl : apiConfig.proxyUrl;
-  const apiKey = useSecondary ? apiConfig.secondaryApiKey : apiConfig.apiKey;
-  const model = useSecondary ? apiConfig.secondaryModel : apiConfig.model;
+  const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
 
   const isGemini = proxyUrl === window.GEMINI_API_URL;
   let response;
@@ -2568,10 +2565,7 @@ async function doSmartConvertWithAI(chat, allItems, selectedIndices, keepOrigina
   
   const userNickname = chat.settings.myNickname || '用户';
   const apiConfig = window.state.apiConfig;
-  const useSecondary = apiConfig.secondaryProxyUrl && apiConfig.secondaryApiKey && apiConfig.secondaryModel;
-  const proxyUrl = useSecondary ? apiConfig.secondaryProxyUrl : apiConfig.proxyUrl;
-  const apiKey = useSecondary ? apiConfig.secondaryApiKey : apiConfig.apiKey;
-  const model = useSecondary ? apiConfig.secondaryModel : apiConfig.model;
+  const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
   
   if (!proxyUrl || !apiKey || !model) {
     showToast('API未配置，无法进行智能转换', 'error');
@@ -3107,10 +3101,7 @@ async function convertLongTermMemoryToStructured(chatId) {
   const userNickname = chat.settings.myNickname || (state.qzoneSettings.nickname || '用户');
   
   // API 配置
-  const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-  const { proxyUrl, apiKey, model } = useSecondaryApi
-    ? { proxyUrl: state.apiConfig.secondaryProxyUrl, apiKey: state.apiConfig.secondaryApiKey, model: state.apiConfig.secondaryModel }
-    : state.apiConfig;
+  const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
 
   if (!proxyUrl || !apiKey || !model) {
     showToast('API未配置，无法转换', 'error');
@@ -3316,10 +3307,7 @@ async function triggerStructuredMemorySummary(chatId, forceUpdate = false) {
   const systemPrompt = window.structuredMemoryManager.buildSummaryPrompt(chat, formattedHistory, timeRangeStr);
 
   try {
-    const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-    const { proxyUrl, apiKey, model } = useSecondaryApi
-      ? { proxyUrl: state.apiConfig.secondaryProxyUrl, apiKey: state.apiConfig.secondaryApiKey, model: state.apiConfig.secondaryModel }
-      : state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
 
     if (!proxyUrl || !apiKey || !model) throw new Error('API未配置');
 
@@ -3663,10 +3651,7 @@ async function executeStructuredSummary(chat, messages, updateTimestamp = false)
   const systemPrompt = window.structuredMemoryManager.buildSummaryPrompt(chat, formattedHistory, timeRangeStr);
 
   // 调用API
-  const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-  const { proxyUrl, apiKey, model } = useSecondaryApi
-    ? { proxyUrl: state.apiConfig.secondaryProxyUrl, apiKey: state.apiConfig.secondaryApiKey, model: state.apiConfig.secondaryModel }
-    : state.apiConfig;
+  const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
 
   if (!proxyUrl || !apiKey || !model) throw new Error('API未配置');
 
@@ -4073,17 +4058,7 @@ ${transcriptText}
 
 
   try {
-    const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-    const {
-      proxyUrl,
-      apiKey,
-      model
-    } = useSecondaryApi ? {
-      proxyUrl: state.apiConfig.secondaryProxyUrl,
-      apiKey: state.apiConfig.secondaryApiKey,
-      model: state.apiConfig.secondaryModel
-    } :
-        state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
 
     if (!proxyUrl || !apiKey || !model) throw new Error('API未配置，无法进行总结。');
 
@@ -4535,19 +4510,7 @@ ${memoryContent}
 
   while(true) {
     try {
-      const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-      const {
-        proxyUrl,
-        apiKey,
-        model
-      } = useSecondaryApi
-          ?
-          {
-            proxyUrl: state.apiConfig.secondaryProxyUrl,
-            apiKey: state.apiConfig.secondaryApiKey,
-            model: state.apiConfig.secondaryModel
-          } :
-          state.apiConfig;
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
 
       if (!proxyUrl || !apiKey || !model) {
         throw new Error('请先在API设置中配置好（主或副）API以进行总结。');
@@ -4912,16 +4875,7 @@ ${formattedHistory}
   }
 
   try {
-    const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-    const {
-      proxyUrl,
-      apiKey,
-      model
-    } = useSecondaryApi ? {
-      proxyUrl: state.apiConfig.secondaryProxyUrl,
-      apiKey: state.apiConfig.secondaryApiKey,
-      model: state.apiConfig.secondaryModel
-    } : state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
     if (!proxyUrl || !apiKey || !model) throw new Error('API未配置');
 
     let isGemini = proxyUrl.includes('generativelanguage');

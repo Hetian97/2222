@@ -373,7 +373,7 @@ async function callFocusCompanionAuto(stage, stateOverride = focusActiveState) {
 
 async function callFocusCompanion() { if (!focusCompanionId) { showFocusToast('请先选择陪伴角色', 'error'); return; } if (focusAiPending) return; showFocusToast('正在呼叫…'); await callFocusCompanionAuto(focusActiveState?.status === 'running' ? 'during' : 'idle', focusActiveState || { companionId: focusCompanionId, goal: document.getElementById('focus-goal-input')?.value || '' }); }
 
-function getFocusApiConfig(chat, stored) { const globalConfig = window.state?.apiConfig || stored || {}, override = chat?.apiOverride || {}; return { proxyUrl: override.proxyUrl || globalConfig.proxyUrl, apiKey: override.apiKey || globalConfig.apiKey, model: override.model || globalConfig.model }; }
+function getFocusApiConfig(chat, stored) { return window.EPhoneApi ? window.EPhoneApi.other() : (window.state?.apiConfig || stored || {}); }
 
 async function callFocusAPI(prompt, companionId = focusCompanionId) {
   const chat = await db.chats.get(companionId), stored = await db.apiConfig.get('main'), { proxyUrl, apiKey, model } = getFocusApiConfig(chat, stored);

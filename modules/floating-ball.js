@@ -735,6 +735,10 @@
       backgroundProxyUrl: preset.backgroundProxyUrl,
       backgroundApiKey: preset.backgroundApiKey,
       backgroundModel: preset.backgroundModel,
+      allowSecondaryFallbackToMain: preset.allowSecondaryFallbackToMain === true,
+      summaryProxyUrl: preset.summaryProxyUrl || '',
+      summaryApiKey: preset.summaryApiKey || '',
+      summaryModel: preset.summaryModel || '',
       visionProxyUrl: preset.visionProxyUrl,
       visionApiKey: preset.visionApiKey,
       visionModel: preset.visionModel,
@@ -775,6 +779,10 @@
       backgroundProxyUrl: state.apiConfig.backgroundProxyUrl || '',
       backgroundApiKey: state.apiConfig.backgroundApiKey || '',
       backgroundModel: state.apiConfig.backgroundModel || '',
+      allowSecondaryFallbackToMain: state.apiConfig.allowSecondaryFallbackToMain === true,
+      summaryProxyUrl: state.apiConfig.summaryProxyUrl || '',
+      summaryApiKey: state.apiConfig.summaryApiKey || '',
+      summaryModel: state.apiConfig.summaryModel || '',
       visionProxyUrl: state.apiConfig.visionProxyUrl || '',
       visionApiKey: state.apiConfig.visionApiKey || '',
       visionModel: state.apiConfig.visionModel || '',
@@ -900,6 +908,10 @@
                 </div>
                 <input type="text" id="role-api-model-input" class="role-api-input" placeholder="或手动输入模型名称" style="margin-top: 8px;">
               </div>
+              <div class="role-api-field" style="margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                <label class="role-api-label" style="margin:0;">后台自主活动使用角色专属 API</label>
+                <label class="toggle-switch"><input type="checkbox" id="role-api-background-use"><span class="slider"></span></label>
+              </div>
             </div>
           </div>
         </div>
@@ -914,6 +926,7 @@
     document.getElementById('role-api-proxy').value = apiOverride.proxyUrl || '';
     document.getElementById('role-api-key').value = apiOverride.apiKey || '';
     document.getElementById('role-api-model-input').value = apiOverride.model || '';
+    document.getElementById('role-api-background-use').checked = apiOverride.backgroundUseRoleApi === true;
     
     const detailsDiv = document.getElementById('role-api-details');
     detailsDiv.style.display = apiOverride.enabled ? 'block' : 'none';
@@ -1037,6 +1050,7 @@
     const modelInput = document.getElementById('role-api-model-input').value.trim();
     const modelSelect = document.getElementById('role-api-model-select').value;
     chat.apiOverride.model = modelInput || modelSelect;
+    chat.apiOverride.backgroundUseRoleApi = document.getElementById('role-api-background-use').checked;
     
     await db.chats.put(chat);
     

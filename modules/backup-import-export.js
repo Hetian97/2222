@@ -278,6 +278,9 @@
     'mcp-supports-tools',
     'mcp-supports-prefill',
     'mcp-supports-sampling',
+    'summary-proxy-url',
+    'summary-model',
+    'secondary-fallback-main',
 
     'github-proxy-enabled',
     'github-proxy-url'
@@ -296,6 +299,7 @@
     'minimax-api-key',
     'couplespace-api-key',
     'mcp-background-api-key',
+    'summary-api-key',
     'catbox-userhash',
     'github-token',
     'vm_external_memory_bearer_token'
@@ -321,6 +325,7 @@
       'minimax-api-key': 'minimaxApiKey',
       'couplespace-api-key': 'couplespaceApiKey',
       'mcp-background-api-key': 'mcpBackgroundApiKey',
+      'summary-api-key': 'summaryApiKey',
       'catbox-userhash': 'catboxUserHash',
       'github-token': 'githubToken',
       'vm_external_memory_bearer_token': 'externalMemoryBearerToken'

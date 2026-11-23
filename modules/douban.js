@@ -208,7 +208,7 @@
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -703,7 +703,7 @@ ${charactersContext}
         proxyUrl,
         apiKey,
         model
-      } = state.apiConfig;
+      } = window.EPhoneApi.other();
       if (!proxyUrl || !apiKey || !model) {
         throw new Error('API未配置，无法生成内容。');
       }

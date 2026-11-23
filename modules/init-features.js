@@ -3018,7 +3018,7 @@ window.initFeatures = function(state, db) {
       if (!chat || !chat.isGroup || !truthGameState.currentAiMember || !chat.members) return;
       const others = chat.members.filter(m => m.id !== truthGameState.currentAiMember.id);
       if (others.length === 0) return;
-      const { proxyUrl, apiKey, model } = state.apiConfig;
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
       if (!proxyUrl || !apiKey || !model) return;
       const answeredName = getDisplayNameInGroup(chat, truthGameState.currentAiMember.originalName) || truthGameState.currentAiMember.originalName;
       const lastFew = truthGameState.messages.slice(-12);
@@ -3132,7 +3132,7 @@ ${qaContext}
 
       addTruthGameMessage('system', '对方正在思考回答...');
 
-      const { proxyUrl, apiKey, model } = state.apiConfig;
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
 
       if (!proxyUrl || !apiKey || !model) {
         addTruthGameMessage('system', 'API配置不完整，请先在设置中配置。');
@@ -3354,7 +3354,7 @@ ${qaContext}
     async function generateAITruthQuestion() {
       const chat = getTruthGameEffectiveChat();
       if (!chat) return;
-      const { proxyUrl, apiKey, model } = state.apiConfig;
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
       const aiOpts = truthGameState.isGroupMode && truthGameState.currentAiMember ? {
         senderName: truthGameState.currentAiMember.originalName,
         senderAvatar: (state.chats[truthGameState.currentAiMember.id] && state.chats[truthGameState.currentAiMember.id].settings?.aiAvatar) || undefined
@@ -3443,7 +3443,7 @@ ${qaContext}
     async function generateAITruthAnswer(question) {
       const chat = getTruthGameEffectiveChat();
       if (!chat) return;
-      const { proxyUrl, apiKey, model } = state.apiConfig;
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
       const groupChat = state.chats[state.activeChatId];
       const hasSpectatorPhase = truthGameState.isGroupMode && groupChat && groupChat.members && groupChat.members.length > 1;
       const aiOpts = truthGameState.isGroupMode && truthGameState.currentAiMember ? {
@@ -3838,7 +3838,7 @@ ${truthGameHistoryContext}
             await showCustomAlert('翻译中...', '正在调用翻译服务，请稍候...');
             const textToSend = message.content.length > 500 ? message.content.substring(0, 500) + '...' : message.content;
 
-            const { proxyUrl, apiKey, model } = state.apiConfig;
+            const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
             if (!proxyUrl || !apiKey || !model) {
               await showCustomAlert('翻译失败', '请先配置API设置。');
               return;
@@ -3916,7 +3916,7 @@ ${truthGameHistoryContext}
 
         if (message.role === 'assistant') {
           const chat = state.chats[state.activeChatId];
-          const { proxyUrl, apiKey, model } = state.apiConfig;
+          const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
 
           if (!proxyUrl || !apiKey || !model) {
             alert('请先配置API设置。');
@@ -4353,9 +4353,9 @@ ${info.join('\n')}`;
       const summaryMaxTokens = hasSummaryMaxTokens && Number.isFinite(Number(settings.summaryMaxTokens))
         ? Number(settings.summaryMaxTokens)
         : (mainMaxTokens || 600);
-      const { proxyUrl, apiKey, model } = state.apiConfig || {};
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.chat(chat);
       if (!proxyUrl || !apiKey || !model) {
-        console.warn('[一起看电影] 未配置主 API，跳过观影总结');
+        console.warn('[一起看电影] 未配置聊天 API，跳过观影总结');
         return;
       }
       try {
@@ -5192,7 +5192,7 @@ ${info.join('\n')}`;
       chatNameElement.textContent = '正在输入中...';
 
       try {
-        const { proxyUrl, apiKey, model } = state.apiConfig;
+        const { proxyUrl, apiKey, model } = window.EPhoneApi.chat(chat);
         if (!proxyUrl || !apiKey || !model) {
           alert('请先在API设置中配置反代地址、密钥并选择模型。');
           return;
@@ -6596,7 +6596,7 @@ ${linkedContents}
       }
 
       const chat = state.chats[drawGuessState.partnerId];
-      const { proxyUrl, apiKey, model } = state.apiConfig;
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
 
       const mainChatHistory = chat.history.slice(-5).map(msg => `${msg.role === 'user' ? (chat.settings.myNickname || '我') : chat.name}: ${String(msg.content)}`).join('\\n');
       const drawGuessHistory = drawGuessState.history.map(msg => `${msg.sender}: ${msg.content}`).join('\\n');
@@ -6709,7 +6709,7 @@ ${linkedContents}
       if (!drawGuessState.partnerId) return;
 
       const chat = state.chats[drawGuessState.partnerId];
-      const { proxyUrl, apiKey, model } = state.apiConfig;
+      const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
       const userNickname = chat.settings.myNickname || '我';
 
       // 获取上下文信息
@@ -6832,7 +6832,7 @@ ${linkedContents}
       }
 
       try {
-        const { proxyUrl, apiKey, model } = state.apiConfig;
+        const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
         if (!proxyUrl || !apiKey || !model) throw new Error('API未配置');
 
         const chat = state.chats[drawGuessState.partnerId];

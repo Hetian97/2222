@@ -853,6 +853,10 @@
         backgroundProxyUrl: preset.backgroundProxyUrl,
         backgroundApiKey: preset.backgroundApiKey,
         backgroundModel: preset.backgroundModel,
+        allowSecondaryFallbackToMain: preset.allowSecondaryFallbackToMain === true,
+        summaryProxyUrl: preset.summaryProxyUrl || '',
+        summaryApiKey: preset.summaryApiKey || '',
+        summaryModel: preset.summaryModel || '',
         visionProxyUrl: preset.visionProxyUrl,
         visionApiKey: preset.visionApiKey,
         visionModel: preset.visionModel,
@@ -978,6 +982,10 @@
       backgroundProxyUrl: document.getElementById('background-proxy-url').value.trim(),
       backgroundApiKey: document.getElementById('background-api-key').value.trim(),
       backgroundModel: document.getElementById('background-model-input').value.trim() || document.getElementById('background-model-select').value,
+      allowSecondaryFallbackToMain: document.getElementById('secondary-fallback-main').checked,
+      summaryProxyUrl: document.getElementById('summary-proxy-url').value.trim(),
+      summaryApiKey: document.getElementById('summary-api-key').value.trim(),
+      summaryModel: document.getElementById('summary-model-input').value.trim() || document.getElementById('summary-model-select').value,
 
       visionProxyUrl: document.getElementById('vision-proxy-url').value.trim(),
       visionApiKey: document.getElementById('vision-api-key').value.trim(),
@@ -1042,6 +1050,10 @@
     document.getElementById('api-key').value = state.apiConfig.apiKey || '';
     document.getElementById('secondary-proxy-url').value = state.apiConfig.secondaryProxyUrl || '';
     document.getElementById('secondary-api-key').value = state.apiConfig.secondaryApiKey || '';
+    document.getElementById('secondary-fallback-main').checked = state.apiConfig.allowSecondaryFallbackToMain === true;
+    document.getElementById('summary-proxy-url').value = state.apiConfig.summaryProxyUrl || '';
+    document.getElementById('summary-api-key').value = state.apiConfig.summaryApiKey || '';
+    document.getElementById('summary-model-input').value = state.apiConfig.summaryModel || '';
     document.getElementById('background-proxy-url').value = state.apiConfig.backgroundProxyUrl || '';
     document.getElementById('background-api-key').value = state.apiConfig.backgroundApiKey || '';
     // 识图API回填

@@ -3200,10 +3200,7 @@ async function cleanupRedundantData() {
 
     const userNickname = chat.settings.myNickname || (state.qzoneSettings.nickname || '用户');
 
-    const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-    const { proxyUrl, apiKey, model } = useSecondaryApi
-      ? { proxyUrl: state.apiConfig.secondaryProxyUrl, apiKey: state.apiConfig.secondaryApiKey, model: state.apiConfig.secondaryModel }
-      : state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.memorySummary();
 
     if (!proxyUrl || !apiKey || !model) {
       showToast('API未配置，无法转换', 'error');

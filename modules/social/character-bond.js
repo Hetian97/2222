@@ -634,11 +634,10 @@
   async function generatePetReply(chat, userText) {
     const fallback = '（呜……我好像说不出话了……）';
     try {
-      const config = state.apiConfig || {};
-      const override = chat.apiOverride && chat.apiOverride.enabled ? chat.apiOverride : {};
-      const proxyUrl = String(override.proxyUrl || config.proxyUrl || '').replace(/\/+$/, '');
-      const apiKey = override.apiKey || config.apiKey;
-      const model = override.model || config.model;
+      const config = window.EPhoneApi.other();
+      const proxyUrl = String(config.proxyUrl || '').replace(/\/+$/, '');
+      const apiKey = config.apiKey;
+      const model = config.model;
       if (!proxyUrl || !apiKey || !model) return fallback;
       const pet = chat.sharedPet;
       const userName = chat.settings?.myNickname || '我';

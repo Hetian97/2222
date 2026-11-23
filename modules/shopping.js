@@ -1028,19 +1028,7 @@ function loadShoppingCart() {
     await showCustomAlert("请稍候...", `正在根据"${chat.name}"的特点生成专属商品...`);
 
 
-    const useSecondaryApi = state.apiConfig.secondaryProxyUrl && state.apiConfig.secondaryApiKey && state.apiConfig.secondaryModel;
-    const {
-      proxyUrl,
-      apiKey,
-      model
-    } = useSecondaryApi
-        ?
-        {
-          proxyUrl: state.apiConfig.secondaryProxyUrl,
-          apiKey: state.apiConfig.secondaryApiKey,
-          model: state.apiConfig.secondaryModel
-        } :
-        state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
 
     if (!proxyUrl || !apiKey || !model) {
       await showCustomAlert("API未配置", "请先在API设置中配置好（主或副）API。");

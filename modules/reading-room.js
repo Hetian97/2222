@@ -991,7 +991,8 @@
     }
   }
   async function callReadingAi(systemPrompt, userPrompt, maxTokens = 350, temperature = 0.7, history = []) {
-    const { proxyUrl, apiKey, model } = state.apiConfig || {};
+    const readingChat = state.chats?.[state.activeChatId];
+    const { proxyUrl, apiKey, model } = window.EPhoneApi?.chat(readingChat) || state.apiConfig || {};
     if (!proxyUrl || !apiKey || !model) throw new Error('请先在 API 设置中配置模型。');
     const isGemini = String(proxyUrl).includes('generativelanguage');
     let response;

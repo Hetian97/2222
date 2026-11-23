@@ -24,18 +24,7 @@ function getThoughtChainBackgroundMode(chat) {
     }
   }
 
-  const useBackgroundApi = state.apiConfig.backgroundProxyUrl && state.apiConfig.backgroundApiKey && state.apiConfig.backgroundModel;
-  const {
-    proxyUrl,
-    apiKey,
-    model
-  } = useBackgroundApi
-    ? {
-        proxyUrl: state.apiConfig.backgroundProxyUrl,
-        apiKey: state.apiConfig.backgroundApiKey,
-        model: state.apiConfig.backgroundModel
-      }
-    : state.apiConfig;
+  const { proxyUrl, apiKey, model } = window.EPhoneApi.background(chat);
 
   if (!proxyUrl || !apiKey || !model) return;
 
@@ -635,18 +624,7 @@ ${formatRules}
     setAvatarActingState(chatId, true);
 
     // 优先使用后台API，如果未配置则使用主API
-    const useBackgroundApi = state.apiConfig.backgroundProxyUrl && state.apiConfig.backgroundApiKey && state.apiConfig.backgroundModel;
-    const {
-      proxyUrl,
-      apiKey,
-      model
-    } = useBackgroundApi
-      ? {
-          proxyUrl: state.apiConfig.backgroundProxyUrl,
-          apiKey: state.apiConfig.backgroundApiKey,
-          model: state.apiConfig.backgroundModel
-        }
-      : state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.background(chat);
     
     if (!proxyUrl || !apiKey || !model) return;
 
@@ -1665,18 +1643,7 @@ ${longTimeNoSee ? `【重要提示】你们已经很久没聊天了！你【必�
 
 
     // 优先使用后台API，如果未配置则使用主API
-    const useBackgroundApi = state.apiConfig.backgroundProxyUrl && state.apiConfig.backgroundApiKey && state.apiConfig.backgroundModel;
-    const {
-      proxyUrl,
-      apiKey,
-      model
-    } = useBackgroundApi
-      ? {
-          proxyUrl: state.apiConfig.backgroundProxyUrl,
-          apiKey: state.apiConfig.backgroundApiKey,
-          model: state.apiConfig.backgroundModel
-        }
-      : state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.background(chat);
     
     if (!proxyUrl || !apiKey || !model) return;
 

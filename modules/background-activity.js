@@ -197,18 +197,7 @@
 
   async function generateNpcActions(npc, tasks) {
     // 优先使用后台API，如果未配置则使用主API
-    const useBackgroundApi = state.apiConfig.backgroundProxyUrl && state.apiConfig.backgroundApiKey && state.apiConfig.backgroundModel;
-    const {
-      proxyUrl,
-      apiKey,
-      model
-    } = useBackgroundApi
-      ? {
-          proxyUrl: state.apiConfig.backgroundProxyUrl,
-          apiKey: state.apiConfig.backgroundApiKey,
-          model: state.apiConfig.backgroundModel
-        }
-      : state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     
     if (!proxyUrl || !apiKey || !model) {
       console.error("NPC行动失败：API未配置。");

@@ -530,7 +530,7 @@
   }
 
   async function generateTraces(space, corner, selected, sourceMemoryIds, button) {
-    const { proxyUrl, apiKey, model } = state.apiConfig || {};
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) return alert('请先配置 API。');
     const evidence = selected.map((item, index) => (index + 1) + '. ' + item.content + (item.tags?.length ? '（标签：' + item.tags.join('、') + '）' : '')).join('\n');
     const prompt = '你是生活空间整理助手。只能依据以下地点档案、角落备注和用户勾选的摘录，生成1到3条简短、具体、克制的“近期生活痕迹”。不得补充素材中没有的事实，不得提及AI、摘录或聊天。每条25到70字。只返回 JSON 数组，例如：[{"content":"窗边还留着……"}]。\n\n居所：' + space.name + '\n地点档案：' + (space.description || '无') + '\n角落：' + corner.name + '\n角落备注：' + (corner.description || '无') + '\n\n本次勾选的摘录：\n' + evidence;

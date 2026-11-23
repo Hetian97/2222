@@ -11,6 +11,7 @@
     'minimax-api-key': 'minimaxApiKey',
     'couplespace-api-key': 'couplespaceApiKey',
     'mcp-background-api-key': 'mcpBackgroundApiKey',
+    'summary-api-key': 'summaryApiKey',
     'catbox-userhash': 'catboxUserHash',
     'github-token': 'githubToken',
     'vm_external_memory_bearer_token': 'externalMemoryBearerToken'

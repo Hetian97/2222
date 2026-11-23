@@ -2075,7 +2075,7 @@ class OnlineChatManager {
             }
 
             // 获取API配置（使用拉入者的API设置）
-            const apiConfig = window.state.apiConfig;
+            const apiConfig = window.EPhoneApi.other();
             if (!apiConfig || !apiConfig.proxyUrl || !apiConfig.apiKey || !apiConfig.model) {
                 alert('请先在主屏幕的API设置中配置API');
                 return;

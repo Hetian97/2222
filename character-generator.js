@@ -191,13 +191,9 @@
 
                 <!-- API选择 -->
                 <div class="form-group">
-                    <label>使用的API</label>
-                    <select id="gen-api-choice" onchange="window.saveGeneratorApiSelection()">
-                        <option value="primary">使用主API</option>
-                        <option value="secondary" id="gen-secondary-api-option">使用副API</option>
-                    </select>
-                    <div style="font-size: 12px; color: #999; margin-top: 5px;">
-                        请在"API设置"中配置主API或副API
+                    <label>使用的 API</label>
+                    <div style="font-size: 13px; color: var(--text-secondary);">
+                        其他活动 API（在 设置 → 其他活动 API 中配置）
                     </div>
                 </div>
 
@@ -786,33 +782,10 @@
         }
 
         // 根据选择获取API配置
-        const useSecondaryApi = generatorUseSecondaryApi && 
-                               apiConfig.secondaryProxyUrl && 
-                               apiConfig.secondaryApiKey && 
-                               apiConfig.secondaryModel;
-        
-        console.log('副API检查:', {
-            generatorUseSecondaryApi: generatorUseSecondaryApi,
-            hasSecondaryProxyUrl: !!apiConfig.secondaryProxyUrl,
-            hasSecondaryApiKey: !!apiConfig.secondaryApiKey,
-            hasSecondaryModel: !!apiConfig.secondaryModel,
-            useSecondaryApi: useSecondaryApi
-        });
-        
-        const { proxyUrl, apiKey, model } = useSecondaryApi
-            ? {
-                proxyUrl: apiConfig.secondaryProxyUrl,
-                apiKey: apiConfig.secondaryApiKey,
-                model: apiConfig.secondaryModel
-              }
-            : {
-                proxyUrl: apiConfig.proxyUrl,
-                apiKey: apiConfig.apiKey,
-                model: apiConfig.model
-              };
+        const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
 
         console.log('最终使用的API配置:', {
-            使用API: useSecondaryApi ? '副API' : '主API',
+            使用API: '其他活动 API',
             proxyUrl: proxyUrl,
             proxyUrlLength: proxyUrl ? proxyUrl.length : 0,
             hasApiKey: !!apiKey,
@@ -822,7 +795,7 @@
         });
 
         if (!proxyUrl || !apiKey || !model) {
-            const errorMsg = '请先在"API设置"中配置' + (generatorUseSecondaryApi ? '副API' : '主API') + '\n\n' +
+            const errorMsg = '请先在"API设置"中配置其他活动 API。\n\n' +
                            '当前状态:\n' +
                            'proxyUrl: ' + (proxyUrl || '空') + '\n' +
                            'apiKey: ' + (apiKey ? '已设置(' + apiKey.length + '字符)' : '空') + '\n' +
@@ -983,18 +956,7 @@
             throw new Error('无法获取API配置');
         }
 
-        const useSecondaryApi = generatorUseSecondaryApi && 
-                               apiConfig.secondaryProxyUrl && 
-                               apiConfig.secondaryApiKey && 
-                               apiConfig.secondaryModel;
-        
-        const { proxyUrl, apiKey, model } = useSecondaryApi
-            ? {
-                proxyUrl: apiConfig.secondaryProxyUrl,
-                apiKey: apiConfig.secondaryApiKey,
-                model: apiConfig.secondaryModel
-              }
-            : apiConfig;
+        const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
 
         if (!proxyUrl || !apiKey || !model) {
             throw new Error('API配置不完整');

@@ -1080,10 +1080,10 @@ function extractWalletJson(text) {
 }
 
 async function callWalletAI(chat, prompt) {
-  const override = chat.apiOverride && chat.apiOverride.enabled ? chat.apiOverride : {};
-  const proxyUrl = override.proxyUrl || state.apiConfig.proxyUrl;
-  const apiKey = getWalletApiKey(override.apiKey || state.apiConfig.apiKey);
-  const model = override.model || state.apiConfig.model;
+  const apiConfig = window.EPhoneApi.other();
+  const proxyUrl = apiConfig.proxyUrl;
+  const apiKey = getWalletApiKey(apiConfig.apiKey);
+  const model = apiConfig.model;
 
   if (!proxyUrl || !apiKey || !model) {
     throw new Error('API配置不完整，请先检查全局API或角色API设置。');

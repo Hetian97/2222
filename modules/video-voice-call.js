@@ -363,7 +363,7 @@
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.chat(chat);
     const callFeed = document.getElementById('video-call-main');
     const userNickname = chat.settings.myNickname || '我';
 
@@ -1147,7 +1147,7 @@ ${formalRule}
     if (!voiceCallState.isActive) return;
 
     const chat = state.chats[voiceCallState.activeChatId];
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.chat(chat);
     const callFeed = document.getElementById('voice-call-main');
     const userNickname = chat.settings.myNickname || '我';
 

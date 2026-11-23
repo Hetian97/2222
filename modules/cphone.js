@@ -950,7 +950,7 @@
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -1127,7 +1127,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) return;
 
     const userDisplayNameForAI = (state.qzoneSettings.nickname === '{{user}}' || !state.qzoneSettings.nickname) ? '用户' : state.qzoneSettings.nickname;
@@ -1614,7 +1614,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -1803,7 +1803,7 @@ ${stickerContext}
         proxyUrl,
         apiKey,
         model
-      } = state.apiConfig;
+      } = window.EPhoneApi.other();
       if (!proxyUrl || !apiKey || !model) {
         throw new Error('API未配置，无法生成对话。');
       }
@@ -2326,7 +2326,7 @@ ${historySlice.map(msg => `${msg.role === 'user' ? myNickname : chat.name}: ${St
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -2485,7 +2485,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('API未配置，无法生成内容。');
       return;
@@ -2749,7 +2749,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('API未配置，无法生成内容。');
       return;
@@ -3021,7 +3021,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -3181,7 +3181,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('API未配置，无法生成内容。');
       return;
@@ -3385,7 +3385,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('API未配置，无法生成内容。');
       return;
@@ -3560,7 +3560,7 @@ ${recentHistoryWithUser}
 
     await showCustomAlert("请稍候...", `正在结合世界观与人设，分析“${chat.name}”的B站兴趣...`);
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -3802,7 +3802,7 @@ ${recentHistoryWithUser}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -3935,7 +3935,7 @@ ${recentHistoryWithUser}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -4024,7 +4024,7 @@ ${recentHistory}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -4104,7 +4104,7 @@ ${recentHistory}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -4188,7 +4188,7 @@ ${recentHistory}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -4273,7 +4273,7 @@ ${recentHistory}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -4357,7 +4357,7 @@ ${recentHistory}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -4441,7 +4441,7 @@ ${recentHistory}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -4563,7 +4563,7 @@ ${recentHistory}
     const chat = state.chats[activeMyPhoneCharacterId];
     if (!chat) return;
 
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('请先在API设置中配置好API信息。');
       return;
@@ -5537,7 +5537,7 @@ ${recentHistory}
     const chat = state.chats[activeCharacterId];
     if (!chat) return;
     await showCustomAlert("请稍候...", `正在深度分析"${chat.name}"的兴趣网络...`);
-    const { proxyUrl, apiKey, model } = state.apiConfig;
+    const { proxyUrl, apiKey, model } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) { alert('请先在API设置中配置好API信息。'); return; }
     const userDisplayNameForAI = (state.qzoneSettings.nickname === '{{user}}' || !state.qzoneSettings.nickname) ? '用户' : state.qzoneSettings.nickname;
     const maxMemory = chat.settings.maxMemory || 10;

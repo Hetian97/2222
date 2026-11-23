@@ -538,7 +538,7 @@
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('API未配置，无法生成对话。');
       return;
@@ -1244,7 +1244,7 @@ ${internalMonologueBuilder}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('API未配置，无法生成对话。');
       return;
@@ -1336,7 +1336,7 @@ ${internalMonologueBuilder}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) {
       alert('API未配置，无法生成对话。');
       return;
@@ -1527,7 +1527,7 @@ ${internalMonologueBuilder}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) return null;
 
     const aliveAiPlayers = werewolfGameState.players.filter(p => p.isAlive && p.id !== 'user');
@@ -1687,7 +1687,7 @@ ${internalMonologueBuilder}
       proxyUrl,
       apiKey,
       model
-    } = state.apiConfig;
+    } = window.EPhoneApi.other();
     if (!proxyUrl || !apiKey || !model) return null;
 
     const wolves = werewolfGameState.players.filter(p => p.role === '狼人' && p.isAlive);
