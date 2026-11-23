@@ -861,7 +861,13 @@
         minimaxModel: preset.minimaxModel,
         couplespaceProxyUrl: preset.couplespaceProxyUrl || '',
         couplespaceApiKey: preset.couplespaceApiKey || '',
-        couplespaceModel: preset.couplespaceModel || ''
+        couplespaceModel: preset.couplespaceModel || '',
+        mcpBackgroundProxyUrl: preset.mcpBackgroundProxyUrl || '',
+        mcpBackgroundApiKey: preset.mcpBackgroundApiKey || '',
+        mcpBackgroundModel: preset.mcpBackgroundModel || '',
+        mcpSupportsTools: preset.mcpSupportsTools !== false,
+        mcpSupportsPrefill: preset.mcpSupportsPrefill === true,
+        mcpSupportsSampling: preset.mcpSupportsSampling !== false
       };
 
 
@@ -912,6 +918,12 @@
       localStorage.setItem('couplespace-proxy-url', state.apiConfig.couplespaceProxyUrl || '');
       localStorage.setItem('couplespace-api-key', state.apiConfig.couplespaceApiKey || '');
       localStorage.setItem('couplespace-model', state.apiConfig.couplespaceModel || '');
+      localStorage.setItem('mcp-background-proxy-url', state.apiConfig.mcpBackgroundProxyUrl || '');
+      localStorage.setItem('mcp-background-api-key', state.apiConfig.mcpBackgroundApiKey || '');
+      localStorage.setItem('mcp-background-model', state.apiConfig.mcpBackgroundModel || '');
+      localStorage.setItem('mcp-supports-tools', String(state.apiConfig.mcpSupportsTools !== false));
+      localStorage.setItem('mcp-supports-prefill', String(state.apiConfig.mcpSupportsPrefill === true));
+      localStorage.setItem('mcp-supports-sampling', String(state.apiConfig.mcpSupportsSampling !== false));
 
       await db.apiConfig.put(state.apiConfig);
 
@@ -973,6 +985,12 @@
       couplespaceProxyUrl: document.getElementById('couplespace-proxy-url').value.trim(),
       couplespaceApiKey: document.getElementById('couplespace-api-key').value.trim(),
       couplespaceModel: document.getElementById('couplespace-model-input').value.trim() || document.getElementById('couplespace-model-select').value,
+      mcpBackgroundProxyUrl: document.getElementById('mcp-background-proxy-url').value.trim(),
+      mcpBackgroundApiKey: document.getElementById('mcp-background-api-key').value.trim(),
+      mcpBackgroundModel: document.getElementById('mcp-background-model-input').value.trim() || document.getElementById('mcp-background-model-select').value,
+      mcpSupportsTools: document.getElementById('mcp-supports-tools').checked,
+      mcpSupportsPrefill: document.getElementById('mcp-supports-prefill').checked,
+      mcpSupportsSampling: document.getElementById('mcp-supports-sampling').checked,
 
       minimaxGroupId: document.getElementById('minimax-group-id').value.trim(),
       minimaxApiKey: document.getElementById('minimax-api-key').value.trim(),
@@ -1034,6 +1052,12 @@
     document.getElementById('couplespace-proxy-url').value = state.apiConfig.couplespaceProxyUrl || '';
     document.getElementById('couplespace-api-key').value = state.apiConfig.couplespaceApiKey || '';
     document.getElementById('couplespace-model-input').value = state.apiConfig.couplespaceModel || '';
+    document.getElementById('mcp-background-proxy-url').value = state.apiConfig.mcpBackgroundProxyUrl || '';
+    document.getElementById('mcp-background-api-key').value = state.apiConfig.mcpBackgroundApiKey || '';
+    document.getElementById('mcp-background-model-input').value = state.apiConfig.mcpBackgroundModel || '';
+    document.getElementById('mcp-supports-tools').checked = state.apiConfig.mcpSupportsTools !== false;
+    document.getElementById('mcp-supports-prefill').checked = state.apiConfig.mcpSupportsPrefill === true;
+    document.getElementById('mcp-supports-sampling').checked = state.apiConfig.mcpSupportsSampling !== false;
     document.getElementById('background-activity-switch').checked = state.globalSettings.enableBackgroundActivity || false;
     document.getElementById('background-interval-input').value = state.globalSettings.backgroundActivityInterval || 60;
     document.getElementById('block-cooldown-input').value = state.globalSettings.blockCooldownHours || 1;

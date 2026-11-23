@@ -2069,6 +2069,21 @@ window.initEventBindingsA = async function(state, db) {
       localStorage.setItem('couplespace-api-key', state.apiConfig.couplespaceApiKey);
       localStorage.setItem('couplespace-model', state.apiConfig.couplespaceModel);
 
+      // MCP 后台 API
+      state.apiConfig.mcpBackgroundProxyUrl = document.getElementById('mcp-background-proxy-url').value.trim();
+      state.apiConfig.mcpBackgroundApiKey = document.getElementById('mcp-background-api-key').value.trim();
+      const mcpBackgroundModelInput = document.getElementById('mcp-background-model-input').value.trim();
+      state.apiConfig.mcpBackgroundModel = mcpBackgroundModelInput || document.getElementById('mcp-background-model-select').value;
+      state.apiConfig.mcpSupportsTools = document.getElementById('mcp-supports-tools').checked;
+      state.apiConfig.mcpSupportsPrefill = document.getElementById('mcp-supports-prefill').checked;
+      state.apiConfig.mcpSupportsSampling = document.getElementById('mcp-supports-sampling').checked;
+      localStorage.setItem('mcp-background-proxy-url', state.apiConfig.mcpBackgroundProxyUrl);
+      localStorage.setItem('mcp-background-api-key', state.apiConfig.mcpBackgroundApiKey);
+      localStorage.setItem('mcp-background-model', state.apiConfig.mcpBackgroundModel);
+      localStorage.setItem('mcp-supports-tools', String(state.apiConfig.mcpSupportsTools));
+      localStorage.setItem('mcp-supports-prefill', String(state.apiConfig.mcpSupportsPrefill));
+      localStorage.setItem('mcp-supports-sampling', String(state.apiConfig.mcpSupportsSampling));
+
       const imgbbEnable = document.getElementById('imgbb-enable-switch').checked;
       const imgbbApiKey = document.getElementById('imgbb-api-key').value.trim();
       const catboxEnable = document.getElementById('catbox-enable-switch').checked;
@@ -2376,6 +2391,13 @@ window.initEventBindingsA = async function(state, db) {
     
     document.getElementById('fetch-couplespace-models-btn').addEventListener('click', () => {
       fetchModels('couplespace-proxy-url', 'couplespace-api-key', 'couplespace-model-select');
+    });
+
+    document.getElementById('fetch-mcp-background-models-btn')?.addEventListener('click', () => {
+      fetchModels('mcp-background-proxy-url', 'mcp-background-api-key', 'mcp-background-model-select');
+    });
+    document.getElementById('mcp-background-model-select')?.addEventListener('change', (e) => {
+      if (e.target.value) document.getElementById('mcp-background-model-input').value = e.target.value;
     });
 
     // 监听主模型下拉框变化，自动填入手写框

@@ -83,6 +83,20 @@
       </div>`).join('');
   }
 
+  function renderMcpLogs() {
+    const logs = typeof window.getMcpBackgroundLogs === 'function'
+      ? window.getMcpBackgroundLogs()
+      : [];
+    if (!logs.length) return '<div class="settings-desc" style="padding:10px 0;">还没有 MCP 后台日志。</div>';
+    return logs.slice(-12).reverse().map(entry => `
+      <div style="padding:8px 0; border-bottom:1px solid var(--border-color,#eee); font-size:11px; line-height:1.5;">
+        <div><strong>${esc(entry.phase || 'log')}</strong> · ${esc(entry.chatName || '')} · ${esc(formatTime(entry.at))}</div>
+        <div class="settings-desc">模型 ${esc(entry.model || '—')} · ${esc(entry.lastRole ? `最后 ${entry.lastRole}` : '')}${entry.messageCount ? ` · ${esc(entry.messageCount)} 条` : ''}</div>
+        ${entry.error ? `<div style="color:#c0392b; white-space:pre-wrap;">${esc(entry.error)}</div>` : ''}
+        ${entry.hasToolCall || entry.hasToolResult || entry.offlineContract ? `<div class="settings-desc">工具调用 ${entry.hasToolCall ? '有' : '无'} · 工具结果 ${entry.hasToolResult ? '有' : '无'} · offline ${entry.offlineContract ? '是' : '否'}</div>` : ''}
+      </div>`).join('');
+  }
+
   function renderSamples(samples) {
     if (!samples.length) return '<div class="settings-desc" style="padding:12px 0;">还没有采样数据。应用运行 30 秒后会开始记录。</div>';
     const last = samples.slice(-8).reverse();
@@ -123,6 +137,7 @@
         <button type="button" class="settings-mini-btn" id="diagnostics-clear">清空错误</button>
       </div>
       <div style="margin-top:16px;"><div class="settings-desc" style="margin-bottom:4px;">错误日志（最近 20 条）</div>${renderErrors(errors)}</div>
+      <div style="margin-top:16px;"><div class="settings-desc" style="margin-bottom:4px;">MCP 后台日志（最近 12 条）</div>${renderMcpLogs()}</div>
       <div style="margin-top:16px;"><div class="settings-desc" style="margin-bottom:4px;">内存采样（最近 8 次）</div>${renderSamples(samples)}</div>
       <div class="settings-desc" style="margin-top:16px; line-height:1.6;">诊断数据只保存在本机 localStorage，不会上传。若闪退后重新打开，这里仍能看到之前的记录。</div>`;
     document.getElementById('diagnostics-refresh')?.addEventListener('click', render);

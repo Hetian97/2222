@@ -2,6 +2,40 @@
 const EXTERNAL_MCP_PROXY_BASE_STORAGE_KEY = 'externalMcpProxyBaseUrl';
 const EXTERNAL_MCP_PROXY_BEARER_TOKEN_STORAGE_KEY = 'vm_external_memory_bearer_token';
 
+const MCP_BACKGROUND_LOG_KEY = 'ephone_mcp_background_logs_v1';
+
+function getMcpBackgroundApiConfig() {
+  const config = state.apiConfig || {};
+  const proxyUrl = String(config.mcpBackgroundProxyUrl || '').trim();
+  const apiKey = String(config.mcpBackgroundApiKey || '').trim();
+  const model = String(config.mcpBackgroundModel || '').trim();
+  if (!proxyUrl || !apiKey || !model) return null;
+  return {
+    proxyUrl,
+    apiKey,
+    model,
+    supportsTools: config.mcpSupportsTools !== false,
+    supportsPrefill: config.mcpSupportsPrefill === true,
+    supportsSampling: config.mcpSupportsSampling !== false
+  };
+}
+
+function recordMcpBackgroundLog(entry = {}) {
+  try {
+    const logs = JSON.parse(localStorage.getItem(MCP_BACKGROUND_LOG_KEY) || '[]');
+    logs.push({ at: Date.now(), ...entry });
+    localStorage.setItem(MCP_BACKGROUND_LOG_KEY, JSON.stringify(logs.slice(-100)));
+  } catch (_) {}
+}
+
+window.getMcpBackgroundLogs = function () {
+  try { return JSON.parse(localStorage.getItem(MCP_BACKGROUND_LOG_KEY) || '[]'); } catch (_) { return []; }
+};
+window.clearMcpBackgroundLogs = function () {
+  try { localStorage.removeItem(MCP_BACKGROUND_LOG_KEY); } catch (_) {}
+};
+
+
 function getExternalMcpProxyRequestHeaders(extraHeaders = {}) {
   let token = '';
   try {
@@ -2159,9 +2193,11 @@ function toGeminiRequestData(model, apiKey, systemInstruction, messagesForDecisi
     setAvatarActingState(chatId, true);
 
     try {
-      // 获取API配置（优先使用角色独立配置）
+      // 获取API配置（MCP 后台优先，其次角色独立配置）
       let apiConfig = state.apiConfig;
-      if (chat.apiOverride && chat.apiOverride.enabled) {
+      if (responseOptions.mcpBackgroundApi) {
+        apiConfig = responseOptions.mcpBackgroundApi;
+      } else if (chat.apiOverride && chat.apiOverride.enabled) {
         apiConfig = {
           proxyUrl: chat.apiOverride.proxyUrl || state.apiConfig.proxyUrl,
           apiKey: chat.apiOverride.apiKey || state.apiConfig.apiKey,
@@ -2666,7 +2702,9 @@ ${linkedContents}
     try {
       // 获取API配置（优先使用角色独立配置）
       let apiConfig = state.apiConfig;
-      if (chat.apiOverride && chat.apiOverride.enabled) {
+      if (responseOptions.mcpBackgroundApi) {
+        apiConfig = responseOptions.mcpBackgroundApi;
+      } else if (chat.apiOverride && chat.apiOverride.enabled) {
         apiConfig = {
           proxyUrl: chat.apiOverride.proxyUrl || state.apiConfig.proxyUrl,
           apiKey: chat.apiOverride.apiKey || state.apiConfig.apiKey,
@@ -5425,6 +5463,37 @@ ${getActiveThoughtsPrompt()}
         prefillFallbackPrompt = ThoughtChainManager.buildPrefillFallbackSystemPrompt(thoughtChainMode, true) || '';
       }
 
+      if (responseOptions.externalMcpBackground) {
+        const payloadText = (() => {
+          try { return JSON.stringify(messagesPayload.slice(-12)); } catch (_) { return ''; }
+        })();
+        const hasToolCall = /external_mcp_tool_call|"tool_call"|"tool_code"|"function_call"/i.test(payloadText);
+        const hasToolResult = /tool_result|external_mcp_tool_result/i.test(payloadText);
+        const offlineContract = !!chat.settings?.isOfflineMode || /offline_text/i.test(systemPrompt + '\n' + payloadText);
+        let lastRole = messagesPayload[messagesPayload.length - 1]?.role || 'none';
+        if (responseOptions.mcpSupportsPrefill === false) {
+          while (messagesPayload.length && messagesPayload[messagesPayload.length - 1]?.role === 'assistant') {
+            messagesPayload.pop();
+          }
+          if (bottomPrefillInjected.length) bottomPrefillInjected = [];
+          lastRole = messagesPayload[messagesPayload.length - 1]?.role || 'none';
+        }
+        recordMcpBackgroundLog({
+          phase: 'shape',
+          requestId: responseOptions.mcpRequestId,
+          chatId,
+          chatName: chat.name,
+          model,
+          lastRole,
+          hasToolCall,
+          hasToolResult,
+          offlineContract,
+          supportsPrefill: responseOptions.mcpSupportsPrefill,
+          supportsSampling: responseOptions.mcpSupportsSampling,
+          messageCount: messagesPayload.length
+        });
+      }
+
       let isGemini = proxyUrl === GEMINI_API_URL;
       let geminiConfig = toGeminiRequestData(model, apiKey, systemPrompt + (prefillFallbackPrompt ? '\n\n' + prefillFallbackPrompt : ''), messagesPayload)
 
@@ -5515,6 +5584,7 @@ ${getActiveThoughtsPrompt()}
 
       async function buildMainApiResponse() {
         const outboundSystemPrompt = systemPrompt + (prefillFallbackPrompt ? '\n\n' + prefillFallbackPrompt : '');
+        const mcpSupportsSampling = !(responseOptions.externalMcpBackground && responseOptions.mcpSupportsSampling === false);
 
         if (isGemini) {
           geminiConfig = toGeminiRequestData(model, apiKey, outboundSystemPrompt, messagesPayload);
@@ -5530,12 +5600,14 @@ ${getActiveThoughtsPrompt()}
                 role: 'system',
                 content: outboundSystemPrompt
             }, ...messagesPayload],
-            temperature: state.globalSettings.apiTemperature || 0.8,
-            stream: useStream,
-            ...(state.globalSettings.apiTopPEnabled && state.globalSettings.apiTopP !== undefined ? { top_p: state.globalSettings.apiTopP } : {}),
-            ...(state.globalSettings.apiMaxTokensEnabled && state.globalSettings.apiMaxTokens !== undefined ? { max_tokens: state.globalSettings.apiMaxTokens } : {}),
-            ...(state.globalSettings.apiPresencePenaltyEnabled && state.globalSettings.apiPresencePenalty !== undefined ? { presence_penalty: state.globalSettings.apiPresencePenalty } : {}),
-            ...(state.globalSettings.apiFrequencyPenaltyEnabled && state.globalSettings.apiFrequencyPenalty !== undefined ? { frequency_penalty: state.globalSettings.apiFrequencyPenalty } : {})
+            ...(mcpSupportsSampling ? {
+              temperature: state.globalSettings.apiTemperature || 0.8,
+              ...(state.globalSettings.apiTopPEnabled && state.globalSettings.apiTopP !== undefined ? { top_p: state.globalSettings.apiTopP } : {}),
+              ...(state.globalSettings.apiMaxTokensEnabled && state.globalSettings.apiMaxTokens !== undefined ? { max_tokens: state.globalSettings.apiMaxTokens } : {}),
+              ...(state.globalSettings.apiPresencePenaltyEnabled && state.globalSettings.apiPresencePenalty !== undefined ? { presence_penalty: state.globalSettings.apiPresencePenalty } : {}),
+              ...(state.globalSettings.apiFrequencyPenaltyEnabled && state.globalSettings.apiFrequencyPenalty !== undefined ? { frequency_penalty: state.globalSettings.apiFrequencyPenalty } : {})
+            } : {}),
+            stream: useStream
         };
         return fetch(`${proxyUrl}/v1/chat/completions`, {
             method: 'POST',
@@ -5550,6 +5622,17 @@ ${getActiveThoughtsPrompt()}
 
       try {
         response = await buildMainApiResponse();
+        if (responseOptions.externalMcpBackground) {
+          recordMcpBackgroundLog({
+            phase: 'response',
+            requestId: responseOptions.mcpRequestId,
+            chatId,
+            chatName: chat.name,
+            model,
+            status: response.status,
+            statusText: response.statusText
+          });
+        }
       } catch (networkError) {
         if (networkError.name === 'AbortError') {
           throw networkError;
@@ -9467,6 +9550,12 @@ ${linkedContents}
     });
     if (!eligibleServices.length) return false;
 
+    const mcpApi = getMcpBackgroundApiConfig();
+    if (mcpApi && mcpApi.supportsTools === false) {
+      recordMcpBackgroundLog({ phase: 'skip', chatId, chatName: chat.name, reason: 'MCP model marked as no tool support' });
+      return false;
+    }
+
     const actionCooldownMinutes = Number(chat.settings?.actionCooldownMinutes || 10);
     if (chat.lastActionTimestamp && (Date.now() - chat.lastActionTimestamp) < actionCooldownMinutes * 60 * 1000) return false;
 
@@ -9484,14 +9573,32 @@ ${linkedContents}
       source: 'external_mcp_background'
     };
 
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    recordMcpBackgroundLog({
+      phase: 'request', requestId, chatId, chatName: chat.name,
+      model: mcpApi?.model || state.apiConfig?.model,
+      proxyUrl: mcpApi?.proxyUrl || state.apiConfig?.proxyUrl,
+      supportsTools: mcpApi ? mcpApi.supportsTools : undefined,
+      supportsPrefill: mcpApi ? mcpApi.supportsPrefill : undefined,
+      supportsSampling: mcpApi ? mcpApi.supportsSampling : undefined,
+      isOfflineMode: !!chat.settings?.isOfflineMode
+    });
     externalMcpBackgroundInFlight.add(chatId);
     chat.history = Array.isArray(chat.history) ? chat.history : [];
     chat.history.push(wakeMessage);
     try {
-      await triggerAiResponse(chatId, { externalMcpBackground: true });
+      await triggerAiResponse(chatId, {
+        externalMcpBackground: true,
+        mcpBackgroundApi: mcpApi || undefined,
+        mcpSupportsPrefill: mcpApi?.supportsPrefill,
+        mcpSupportsSampling: mcpApi?.supportsSampling,
+        mcpRequestId: requestId
+      });
+      recordMcpBackgroundLog({ phase: 'success', requestId, chatId, chatName: chat.name, model: mcpApi?.model || state.apiConfig?.model });
       chat.lastActionType = 'external_mcp';
       return true;
     } catch (error) {
+      recordMcpBackgroundLog({ phase: 'error', requestId, chatId, chatName: chat.name, model: mcpApi?.model || state.apiConfig?.model, error: String(error?.message || error).slice(0, 2000) });
       console.warn('[MCP Background] 后台自主活动失败:', error);
       chat.lastActionType = 'external_mcp_failed';
       return true;

@@ -518,6 +518,12 @@ document.addEventListener('DOMContentLoaded', () => {
       couplespaceProxyUrl: '',
       couplespaceApiKey: '',
       couplespaceModel: '',
+      mcpBackgroundProxyUrl: '',
+      mcpBackgroundApiKey: '',
+      mcpBackgroundModel: '',
+      mcpSupportsTools: true,
+      mcpSupportsPrefill: false,
+      mcpSupportsSampling: true,
       minimaxGroupId: '',
       minimaxApiKey: '',
       minimaxModel: 'speech-01',
@@ -575,6 +581,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (localStorage.getItem('couplespace-model') !== null) {
       state.apiConfig.couplespaceModel = localStorage.getItem('couplespace-model');
     }
+    // MCP 后台 API
+    if (localStorage.getItem('mcp-background-proxy-url') !== null) state.apiConfig.mcpBackgroundProxyUrl = localStorage.getItem('mcp-background-proxy-url');
+    if (localStorage.getItem('mcp-background-api-key') !== null) state.apiConfig.mcpBackgroundApiKey = localStorage.getItem('mcp-background-api-key');
+    if (localStorage.getItem('mcp-background-model') !== null) state.apiConfig.mcpBackgroundModel = localStorage.getItem('mcp-background-model');
+    if (localStorage.getItem('mcp-supports-tools') !== null) state.apiConfig.mcpSupportsTools = localStorage.getItem('mcp-supports-tools') !== 'false';
+    if (localStorage.getItem('mcp-supports-prefill') !== null) state.apiConfig.mcpSupportsPrefill = localStorage.getItem('mcp-supports-prefill') === 'true';
+    if (localStorage.getItem('mcp-supports-sampling') !== null) state.apiConfig.mcpSupportsSampling = localStorage.getItem('mcp-supports-sampling') !== 'false';
 
     if (localStorage.getItem('github-proxy-enabled') !== null) {
       state.apiConfig.githubProxyEnable = localStorage.getItem('github-proxy-enabled') === 'true';

@@ -86,7 +86,7 @@
   <script src="modules/mcp-chat-permissions.js?v=0.0.103-mcp" defer></script>
   <!-- 第四层：AI 核心 -->
   <script src="modules/chat/remark-names.js?v=0.0.54-remark" defer></script>
-  <script src="modules/ai-response.js?v=0.0.104-mcp" defer></script>
+  <script src="modules/ai-response.js?v=0.0.105-mcp" defer></script>
   <script src="modules/ai-group.js?v=0.0.103-mcp" defer></script>
   <!-- 第五层：功能模块 -->
   <script src="modules/music-online-services.js?v=0.0.54-upstream" defer></script>
@@ -100,7 +100,7 @@
   <script src="modules/image-presets.js?v=0.0.103-mcp" defer></script>
   <script src="modules/backup-import-export.js?v=0.0.111-stream" defer></script>
   <script src="modules/settings/prompt-entry-manager.js?v=0.0.103-mcp" defer></script>
-  <script src="modules/settings-presets.js?v=0.0.103-mcp" defer></script>
+  <script src="modules/settings-presets.js?v=0.0.104-mcp" defer></script>
   <script src="modules/settings/font-presets.js?v=0.0.56-font-upstream" defer></script>
   <script src="modules/chat-settings-presets.js?v=0.0.37" defer></script>
   <script src="modules/shopping.js?v=0.0.56" defer></script>
@@ -126,7 +126,7 @@
   <script src="modules/werewolf.js?v=0.0.36" defer></script>
   <script src="modules/reading-room.js?v=0.0.94-reader" defer></script>
   <script src='modules/weread-app.js?v=0.0.16-weread' defer></script>
-  <script src='modules/diagnostics-app.js?v=0.0.3' defer></script>
+  <script src='modules/diagnostics-app.js?v=0.0.4' defer></script>
   <script src="modules/douban.js?v=0.0.36" defer></script>
   <script src="modules/living-space.js?v=0.0.14" defer></script>
   <!-- 第七层：其余功能 -->
@@ -149,7 +149,7 @@
   <!-- 数据定义（无依赖） -->
   <script src="modules/init-avatar-frames.js?v=0.0.36" defer></script>
   <script src="modules/init-db-schema.js?v=0.0.58-discussion" defer></script>
-  <script src="modules/api-key-storage.js?v=0.0.103-mcp" defer></script>
+  <script src="modules/api-key-storage.js?v=0.0.104-mcp" defer></script>
   <!-- 数据保护（依赖 db） -->
   <script src="modules/init-data-protection.js?v=0.0.37" defer></script>
   <!-- 崩溃恢复（依赖 data-protection） -->
@@ -157,14 +157,14 @@
   <!-- PIN/城市（依赖 DOM） -->
   <script src="modules/init-pin-city.js?v=0.0.36" defer></script>
   <!-- 事件绑定和功能（依赖 state, db） -->
-  <script src="modules/init-event-bindingsA.js?v=0.0.103-mcp" defer></script>
+  <script src="modules/init-event-bindingsA.js?v=0.0.104-mcp" defer></script>
   <script src="modules/init-event-bindingsB.js?v=0.0.103-mcp" defer></script>
   <script src="modules/init-features.js?v=0.0.117-mcp" defer></script>
   <!-- 自由桌面 / 经典桌面切换与桌面小组件 -->
   <script src="modules/ui/free-home-layout.js?v=0.0.2" defer></script>
   <script src="modules/ui/custom-widget-studio.js?v=0.0.1" defer></script>
   <!-- 主入口（最后加载，调用 init） -->
-  <script src="modules/init-and-state.js?v=0.0.39" defer></script>
+  <script src="modules/init-and-state.js?v=0.0.40" defer></script>
   <!-- 第九层：DOMContentLoaded 外部的独立模块 -->
   <script src="modules/video-optimization.js?v=0.0.36" defer></script>
   <script src="modules/clean-chat-detail.js?v=0.0.42" defer></script>
@@ -177,7 +177,7 @@
   <script src="couple-space.js?v=0.0.103-mcp"></script>
   <script src="helper-assistant.js?v=0.0.36" defer></script>
   <script src="force-update.js?v=0.0.36" defer></script>
-  <script src="modules/floating-ball.js?v=0.0.59-sparkpet" defer></script>
+  <script src="modules/floating-ball.js?v=0.0.60-mcp" defer></script>
   
   <!-- 保活音频播放器样式（从内联 style 拆分） -->
   <link rel="stylesheet" href="css/keep-alive-player.css?v=0.0.36">
@@ -2829,7 +2829,55 @@
             </div>
         </div>
 
-        <!-- 识图Token优化 -->
+                <!-- MCP 后台 API 设置 -->
+        <div class="settings-header">MCP 后台 API 设置</div>
+        <div class="settings-section">
+            <div class="settings-tip-wrapper">
+                <div class="settings-tip-content">
+                    提示：外部 MCP 后台活动需要支持工具调用的模型。留空则使用主 API。这里的能力标记只影响 MCP 后台请求。
+                </div>
+            </div>
+            <div class="settings-item">
+                <label>反代地址</label>
+                <div class="settings-right">
+                    <input type="text" id="mcp-background-proxy-url" placeholder="留空使用主API">
+                </div>
+            </div>
+            <div class="settings-item">
+                <label>API Key</label>
+                <div class="settings-right">
+                    <input type="password" id="mcp-background-api-key" placeholder="可选">
+                </div>
+            </div>
+            <div class="settings-item">
+                <label>模型（手写）</label>
+                <div class="settings-right">
+                    <input type="text" id="mcp-background-model-input" placeholder="支持工具调用的模型名称" style="flex-grow: 1;">
+                </div>
+            </div>
+            <div class="settings-item">
+                <label>拉取模型</label>
+                <div class="settings-right">
+                    <select id="mcp-background-model-select" class="settings-select" style="flex-grow: 1; width: auto;"></select>
+                    <button id="fetch-mcp-background-models-btn" class="settings-mini-btn">拉取</button>
+                </div>
+            </div>
+            <div class="settings-item">
+                <label>支持工具调用</label>
+                <label class="toggle-switch"><input type="checkbox" id="mcp-supports-tools" checked><span class="slider"></span></label>
+            </div>
+            <div class="settings-item">
+                <label>支持预填充</label>
+                <label class="toggle-switch"><input type="checkbox" id="mcp-supports-prefill"><span class="slider"></span></label>
+            </div>
+            <div class="settings-item">
+                <label>支持采样字段（temperature / topP / 惩罚）</label>
+                <label class="toggle-switch"><input type="checkbox" id="mcp-supports-sampling" checked><span class="slider"></span></label>
+            </div>
+            <div class="settings-desc">新 Gemini 模型通常建议：工具调用开启、预填充关闭、采样字段按供应商要求设置。</div>
+        </div>
+
+<!-- 识图Token优化 -->
         <div class="settings-header">识图优化</div>
         <div class="settings-section">
             <div class="settings-item">
