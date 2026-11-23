@@ -53,7 +53,7 @@
       return { proxyUrl: c.secondaryProxyUrl, apiKey: c.secondaryApiKey, model: c.secondaryModel };
     }
     if (c.allowSecondaryFallbackToMain === true) return main();
-    throw new Error('其他活动 API 未配置。请在“API 设置 → 其他活动 API”中配置，或开启“未配置时允许回退主 API”。');
+    throw new Error('副 API 未配置。请在“API 设置 → 副 API”中配置，或开启“未配置时允许回退主 API”。');
   }
 
   function memorySummary() {

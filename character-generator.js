@@ -193,7 +193,7 @@
                 <div class="form-group">
                     <label>使用的 API</label>
                     <div style="font-size: 13px; color: var(--text-secondary);">
-                        其他活动 API（在 设置 → 其他活动 API 中配置）
+                        副 API（在 设置 → 副 API 中配置）
                     </div>
                 </div>
 

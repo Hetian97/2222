@@ -136,7 +136,8 @@
     const text = group.header;
 
     if (['apiPresetManagement', 'apiPrimarySettings', 'apiSecondarySettings',
-      'apiBackgroundSettings', 'apiVisionSettings', 'apiCoupleSpaceSettings'].includes(key)) return 'api';
+      'apiBackgroundSettings', 'apiMemorySummarySettings', 'apiMcpBackgroundSettings',
+      'apiVisionSettings', 'apiCoupleSpaceSettings'].includes(key)) return 'api';
     if (key === 'apiBgActivitySettings') return 'ai';
     if (['apiTtsSettings', 'apiImageGenSettings'].includes(key)) return 'media';
 
