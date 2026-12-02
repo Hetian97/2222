@@ -5731,7 +5731,10 @@
 #weread-note-list [data-note-type].is-active { color:#b7791f; background:rgba(224,178,92,.16); font-weight:600; }
 
 
-/* Keep the chat screen inside the visible viewport when a mobile IME is open. */
+/* Keep the chat screen filling the app; shrink only while an IME is open. */
 #chat-interface-screen {
-    height: var(--visual-viewport-height, 100%) !important;
+    height: 100% !important;
+}
+html.keyboard-open #chat-interface-screen {
+    height: calc(100% - var(--keyboard-height, 0px)) !important;
 }
