@@ -5735,6 +5735,3 @@
 #chat-interface-screen {
     height: 100% !important;
 }
-html.keyboard-open #chat-interface-screen {
-    height: calc(100% - var(--keyboard-height, 0px)) !important;
-}
