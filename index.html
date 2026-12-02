@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="css/media/music-settings-and-groups.css?v=0.0.54-upstream">
   <link rel="stylesheet" href="css/video-voice-call.css?v=0.0.36">
   <link rel="stylesheet" href="css/settings-font.css?v=0.0.56-font-upstream">
-  <link rel="stylesheet" href="css/main-ui.css?v=0.0.56-weread">
+  <link rel="stylesheet" href="css/main-ui.css?v=0.0.57-viewport">
   <link rel="stylesheet" href="css/voice-recording.css?v=0.0.36">
   <link rel="stylesheet" href="css/features-1.css?v=0.0.37">
   <link rel="stylesheet" href="css/features-2.css?v=0.0.47">
@@ -48,6 +48,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <script src="diagnostics-core.js?v=0.0.2" defer></script>
+  <script src='modules/mobile-viewport.js?v=0.0.2' defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
   <script src="vendor/dexie.js?v=4.4.5" defer></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
@@ -9110,7 +9111,7 @@
       </div>
     </div>
   </div> <input type="file" id="my-avatar-upload-input" accept="image/*" hidden>
-  <button id="my-avatar-url-btn">输入头像URL</button>
+  <button id="my-avatar-url-btn" hidden style="display:none;">输入头像URL</button>
   <div id="gift-recipient-modal" class="modal">
     <div class="modal-content" style="height: 70%;">
       <div class="modal-header"> <span>选择收礼人</span> <label style="font-size: 14px; font-weight: normal; display: flex; align-items: center; gap: 5px;"> <input type="checkbox" id="select-all-recipients"> 全选 </label> </div>
