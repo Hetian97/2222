@@ -192,6 +192,9 @@ function findReferencedEvent(clause, eligibleEvents) {
     }))
     .sort((a, b) => b.score - a.score);
   if (scored[0]?.score >= 0.3) return { ...scored[0], route: 'direct_reference' };
+  // 只剩一条生效计划 + 句子里带模糊指代词（那件事/这个/提前/出发…）→ 可以认为在说它。
+  // 但这条路线只允许用来「取消/完成」它，绝不允许 update_candidate 去改写标题
+  // （2026-12 的 T-93 计划：被 update_candidate 用这种方式连续覆盖标题，最后被当成垃圾删掉）。
   if (REFERENCE_CUE.test(clause) && eligibleEvents.length === 1) {
     return { event: eligibleEvents[0], score: scored[0]?.score || 0, route: 'single_event_indirect_reference' };
   }
@@ -248,7 +251,8 @@ function runActiveEventExtractionShadow(events, options = {}) {
     // 否定句与认知/反事实句一律不成计划（取消/完成仍然允许，上面已处理）
     // 征询句例外：交给两轮确认机制
     else if (!confirmQuestion && (negatedStatement || recalledOrCounterfactual)) action = 'none';
-    else if (referenced && (hasCommitment || hasOngoing || hasFutureTime || hasCurrentTime || hasExplicitDate)) action = 'update_candidate';
+    // 「只剩一条计划 + 模糊指代」这种弱引用只能用来取消/完成（上面已处理），不能改写计划内容
+    else if (referenced && referenced.route !== 'single_event_indirect_reference' && (hasCommitment || hasOngoing || hasFutureTime || hasCurrentTime || hasExplicitDate)) action = 'update_candidate';
     else if (
       !hasSocialFarewell &&
       !toneEndingNotPlan &&

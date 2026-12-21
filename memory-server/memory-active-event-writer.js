@@ -379,6 +379,11 @@ function planActiveEventWrites(log, existingEvents = [], options = {}) {
         skipped.push({ action, clause, reason: 'event_already_finished' });
         continue;
       }
+      // 手工创建的计划归用户管：自动抽取不得改写它（曾经把 T-93 那条的标题连续覆盖成别的句子）
+      if (existing && existing.evidence && existing.evidence.manual === true) {
+        skipped.push({ action, clause, reason: 'manual_event_protected' });
+        continue;
+      }
       // 征询句：先建「待确认」候选，等角色下一轮答复后再定案（期间不注入提示词）
       const awaitingConfirmation = proposal.awaitingConfirmation === true;
       const stillPending = awaitingConfirmation || (existing && Number(existing.awaitingConfirmation || 0) === 1);
@@ -427,6 +432,12 @@ function planActiveEventWrites(log, existingEvents = [], options = {}) {
       // 已经结束的记录不再被"更新/完成/取消"改写（避免重命名、翻状态）
       if (FINISHED_EVENT_STATUSES.includes(String(existing.status))) {
         skipped.push({ action, clause, reason: 'event_already_finished' });
+        continue;
+      }
+      // 手工创建的计划归用户管：自动抽取不得改写它的标题/时间/状态。
+      // （2026-12 的 T-93 计划：被 update_candidate 连续覆盖标题 3 次，最后被当成垃圾删掉）
+      if (existing.evidence && existing.evidence.manual === true) {
+        skipped.push({ action, clause, reason: 'manual_event_protected' });
         continue;
       }
       const status = action === 'complete_candidate'

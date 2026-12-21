@@ -2695,7 +2695,7 @@ function upsertMemoryActiveEvent(input = {}) {
     chatId,
     action,
     status,
-    source: manual ? 'manual' : (input.auditSource || 'auto'),
+    source: input.auditSource || (manual ? 'manual' : 'auto'),
     title,
     extra: previous ? { previousStatus: previous.status } : undefined
   });
@@ -2841,7 +2841,7 @@ function applyMemoryActiveEventWrites(searchId, options = {}) {
     });
     const savedEvents = [];
     for (const operation of plan.operations || []) {
-      const saved = upsertMemoryActiveEvent(operation.event);
+      const saved = upsertMemoryActiveEvent({ ...operation.event, auditSource: 'auto' });
       if (saved) savedEvents.push(saved);
     }
     const completedAt = Date.now();

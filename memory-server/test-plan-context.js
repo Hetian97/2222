@@ -701,6 +701,53 @@ try {
     '跳过原因必须记录 event_already_finished'
   );
 
+  // ---- 回归：自动抽取不得改写「手工创建」的计划（T-93 计划被改标题的惨案）----
+  const manualPlan = upsertMemoryActiveEvent({
+    chatId: 'chat-1',
+    title: '周六上午去老宅院子办烧烤',
+    status: 'planned',
+    startAt: Date.now() + 2 * 86400000,
+    validUntil: Date.now() + 3 * 86400000,
+    evidence: { manual: true }
+  });
+  const manualEvents = listMemoryActiveEvents({ chatId: 'chat-1', includeArchived: true, limit: 200 });
+
+  // ① 弱指代（只剩一条生效计划 + 句子里带「提前/这个」之类）不得再把唯一计划判成 update_candidate
+  const weakRef = runActiveEventExtractionShadow(manualEvents, {
+    query: '我提前准备一下。',
+    timeZone: 'Asia/Shanghai',
+    sourceScope: privateUser,
+    writesEnabled: true
+  });
+  assert.ok(
+    !(weakRef.proposals || []).some(item => item.action === 'update_candidate' && item.targetEventId === manualPlan.id),
+    '弱指代不得把唯一生效的计划判成 update_candidate'
+  );
+
+  // ② 就算真的命中了（高重叠 direct_reference），写入端也必须拒绝改写手工计划
+  const overwriteQuery = '周六上午去老宅院子办烧烤，我们照计划出发。';
+  const overwriteShadow = runActiveEventExtractionShadow(manualEvents, {
+    query: overwriteQuery,
+    timeZone: 'Asia/Shanghai',
+    sourceScope: privateUser,
+    writesEnabled: true
+  });
+  assert.ok(
+    (overwriteShadow.proposals || []).some(item => item.action === 'update_candidate' && item.targetEventId === manualPlan.id),
+    '高重叠的指代仍应生成 update_candidate（由写入端拦下）'
+  );
+  const overwriteLog = succeededSearch('c-manual-protect-1', overwriteQuery, {
+    activeEventShadow: { extraction: overwriteShadow, sourceScope: overwriteShadow.sourceScope, timeZone: 'Asia/Shanghai' }
+  });
+  const overwriteWrite = applyMemoryActiveEventWrites(overwriteLog, { writesEnabled: true });
+  const afterOverwrite = listMemoryActiveEvents({ chatId: 'chat-1', includeArchived: true, limit: 200 })
+    .find(event => event.id === manualPlan.id);
+  assert.strictEqual(afterOverwrite.title, '周六上午去老宅院子办烧烤', '自动抽取不得改写手工计划的标题');
+  assert.ok(
+    ((overwriteWrite.result && overwriteWrite.result.skipped) || []).some(item => item.reason === 'manual_event_protected'),
+    '跳过原因必须记录 manual_event_protected'
+  );
+
   // ---- 过期落地：时间窗已过的 planned 必须真的变成 expired，然后能被清理 ----
   const stalePast = Date.now() - 3 * 24 * 60 * 60 * 1000;
   const staleId = upsertMemoryActiveEvent({
