@@ -280,6 +280,30 @@ document.addEventListener('DOMContentLoaded', () => {
       if (window.TimeZoneUtils?.stampChat(chat, 'Europe/London')) {
         timezoneMigratedChats.push(chat);
       }
+
+      // 2026-12-24 事故善后：当天 13:30（北京）起有一段时间 TimeZoneUtils 没能加载，
+      // 期间的新消息没被 stampMessage 写上时区 → 这次加载时被上面那句兜底误写成 Europe/London。
+      // 这些消息本就是在北京时区发生的，按时间窗改回 Asia/Shanghai（只改时区，不动 timestamp）。
+      const timezoneRepairCutoff = 1798090200000; // 2026-12-24 13:30 +08:00
+      let timezoneRepaired = false;
+      (Array.isArray(chat.history) ? chat.history : []).forEach(msg => {
+        if (msg && msg.timestampTimeZone === 'Europe/London' && Number(msg.timestamp) >= timezoneRepairCutoff) {
+          msg.timestampTimeZone = 'Asia/Shanghai';
+          timezoneRepaired = true;
+        }
+      });
+      const repairFragments = [];
+      if (chat.variableMemory && Array.isArray(chat.variableMemory.fragments)) repairFragments.push(...chat.variableMemory.fragments);
+      if (chat.vectorMemory && Array.isArray(chat.vectorMemory.fragments)) repairFragments.push(...chat.vectorMemory.fragments);
+      repairFragments.forEach(fragment => {
+        if (fragment && fragment.memoryTimeZone === 'Europe/London' && Number(fragment.memoryTime) >= timezoneRepairCutoff) {
+          fragment.memoryTimeZone = 'Asia/Shanghai';
+          timezoneRepaired = true;
+        }
+      });
+      if (timezoneRepaired) {
+        timezoneMigratedChats.push(chat);
+      }
       if (!chat.settings) chat.settings = {};
       if (typeof chat.settings.enableTimePerception === 'undefined') {
         chat.settings.enableTimePerception = true;
