@@ -114,7 +114,11 @@ function isExternalMcpServiceNameMatch(service, requestedName) {
 function getExternalMcpProxyBaseUrl() {
   try {
     const saved = localStorage.getItem(EXTERNAL_MCP_PROXY_BASE_STORAGE_KEY);
-    if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
+    if (saved && saved.trim()) {
+      const savedVal = saved.trim().replace(/\/+$/, '');
+      // 旧版写死过的地址（mcp.htw1.uk，直连 VPS，开 VPN 后到不了）不再信任 → 当作没设，走下面的回退
+      if (!/^https?:\/\/mcp\.htw1\.uk(?::\d+)?$/i.test(savedVal)) return savedVal;
+    }
   } catch (error) {}
 
   // 没有单独设置「MCP 代理地址」时：跟着「外部记忆服务器地址」走。

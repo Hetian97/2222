@@ -88,7 +88,7 @@
   <script src="modules/mcp-chat-permissions.js?v=0.0.103-mcp" defer></script>
   <!-- 第四层：AI 核心 -->
   <script src="modules/chat/remark-names.js?v=0.0.54-remark" defer></script>
-  <script src="modules/ai-response.js?v=0.0.110-mcp-proxy" defer></script>
+  <script src="modules/ai-response.js?v=0.0.111-mcp-proxy2" defer></script>
   <script src="modules/ai-group.js?v=0.0.107-linked-soft" defer></script>
   <!-- 第五层：功能模块 -->
   <script src="modules/music-online-services.js?v=0.0.54-upstream" defer></script>
@@ -11286,7 +11286,11 @@
   function getMcpManagerBaseUrl() {
     try {
       const saved = localStorage.getItem(MCP_MANAGER_PROXY_BASE_STORAGE_KEY);
-      if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
+      if (saved && saved.trim()) {
+        const savedVal = saved.trim().replace(/\/+$/, '');
+        // 旧版写死的 mcp.htw1.uk（直连 VPS，开 VPN 后到不了）不再信任 → 当作没设
+        if (!/^https?:\/\/mcp\.htw1\.uk(?::\d+)?$/i.test(savedVal)) return savedVal;
+      }
     } catch (error) {}
 
     // 没单独设置过 → 跟着「外部记忆服务器地址」走（同一台 memory-server）。
