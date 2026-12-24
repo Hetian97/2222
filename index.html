@@ -88,7 +88,7 @@
   <script src="modules/mcp-chat-permissions.js?v=0.0.103-mcp" defer></script>
   <!-- 第四层：AI 核心 -->
   <script src="modules/chat/remark-names.js?v=0.0.54-remark" defer></script>
-  <script src="modules/ai-response.js?v=0.0.109-linked-single" defer></script>
+  <script src="modules/ai-response.js?v=0.0.110-mcp-proxy" defer></script>
   <script src="modules/ai-group.js?v=0.0.107-linked-soft" defer></script>
   <!-- 第五层：功能模块 -->
   <script src="modules/music-online-services.js?v=0.0.54-upstream" defer></script>
@@ -11289,10 +11289,17 @@
       if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
     } catch (error) {}
 
+    // 没单独设置过 → 跟着「外部记忆服务器地址」走（同一台 memory-server）。
+    // 原来写死 mcp.htw1.uk（直连 VPS）→ 开 VPN 后连不上；现与记忆库同源（mem.htw1.uk）。
+    try {
+      const memoryEndpoint = localStorage.getItem('vm_external_memory_endpoint');
+      if (memoryEndpoint && memoryEndpoint.trim()) return memoryEndpoint.trim().replace(/\/+$/, '');
+    } catch (error) {}
+
     try {
       const hostname = window.location.hostname;
       if (hostname === 'hetian97.github.io' || hostname.endsWith('.github.io')) {
-        return 'https://mcp.htw1.uk';
+        return 'https://mem.htw1.uk';
       }
     } catch (error) {}
 

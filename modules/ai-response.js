@@ -117,10 +117,18 @@ function getExternalMcpProxyBaseUrl() {
     if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
   } catch (error) {}
 
+  // 没有单独设置「MCP 代理地址」时：跟着「外部记忆服务器地址」走。
+  // 两者本来就是同一台 memory-server（/external-mcp/* 由它代理调用 127.0.0.1:8790 等内网 MCP）。
+  // 原来写死 mcp.htw1.uk —— 它直连 VPS，开 VPN 后连不上（2026-12 的故障），改成了跟记忆库同源。
+  try {
+    const memoryEndpoint = localStorage.getItem('vm_external_memory_endpoint');
+    if (memoryEndpoint && memoryEndpoint.trim()) return memoryEndpoint.trim().replace(/\/+$/, '');
+  } catch (error) {}
+
   try {
     const hostname = window.location.hostname;
     if (hostname === 'hetian97.github.io' || hostname.endsWith('.github.io')) {
-      return 'https://mcp.htw1.uk';
+      return 'https://mem.htw1.uk';
     }
   } catch (error) {}
 
