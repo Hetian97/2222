@@ -65,7 +65,19 @@
   <script src="online-chat-integration.js?v=0.0.36" defer></script>
   <script src="sticker-vision.js?v=0.0.36" defer></script>
   <script src="notification-manager.js?v=0.0.36" defer></script>
-    <script src="time-zone-utils.js?v=0.0.2" defer></script>
+    <script src="time-zone-utils.js?v=0.0.3" defer></script>
+  <script>
+  // 安全网：如果 time-zone-utils.js 没加载成功（例如被 Service Worker 缓存了坏版本），
+  // 页面 load 后再补加载一次 —— 否则 window.TimeZoneUtils 为 undefined，
+  // 会让「向量记忆总结」报 Cannot read properties of undefined (reading 'format')，
+  // 并且面板里所有时间都显示不出来。
+  window.addEventListener('load', function () {
+    if (window.TimeZoneUtils) return;
+    var s = document.createElement('script');
+    s.src = 'time-zone-utils.js?v=retry-' + Date.now();
+    document.head.appendChild(s);
+  });
+  </script>
     <script src="character-generator.js?v=0.0.39-activity-final-order" defer></script>
   <script src="structured-memory.js?v=0.0.38-latest" defer></script>
   <script src="vector-memory.js?v=0.0.92" defer></script>
