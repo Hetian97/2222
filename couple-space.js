@@ -67,9 +67,25 @@ function formatCoupleSpaceDate(value) {
   return date.toLocaleDateString('zh-CN');
 }
 
+function getCoupleSpaceItemTime(item) {
+  if (!item) return 0;
+  const raw = item.createdAt ?? item.timestamp ?? item.sleepAt ?? item.date;
+  if (typeof raw === 'number') return Number.isFinite(raw) ? raw : 0;
+  if (typeof raw !== 'string' || !raw.trim()) return 0;
+  const numeric = Number(raw);
+  if (Number.isFinite(numeric)) return numeric;
+  const parsed = Date.parse(raw);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
 function takeRecentCoupleSpaceItems(items, author, count) {
   if (count <= 0) return [];
-  return items.filter(item => item && item.author === author).slice(-count);
+  return items
+    .map((item, index) => ({ item, index, time: getCoupleSpaceItemTime(item) }))
+    .filter(entry => entry.item && entry.item.author === author)
+    .sort((a, b) => (b.time - a.time) || (b.index - a.index))
+    .slice(0, count)
+    .map(entry => entry.item);
 }
 
 function getRelevantCoupleAnniversaries(items, count) {
