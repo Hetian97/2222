@@ -1620,6 +1620,20 @@ ${longTimeNoSee ? `【重要提示】你们已经很久没聊天了！你【必�
 
 
   async function triggerGroupAiAction(chatId) {
+    if (backgroundAiActivityInFlight.has(chatId)) {
+      const chat = state.chats[chatId];
+      console.log(`群聊 "${chat?.name || chatId}" 已有后台活动正在执行，本轮跳过。`);
+      return;
+    }
+    backgroundAiActivityInFlight.add(chatId);
+    try {
+      return await runGroupAiAction(chatId);
+    } finally {
+      backgroundAiActivityInFlight.delete(chatId);
+    }
+  }
+
+  async function runGroupAiAction(chatId) {
     const chat = state.chats[chatId];
     if (!chat || !chat.isGroup) return;
     if (typeof window.isTimestampInDoNotDisturb === 'function' && window.isTimestampInDoNotDisturb()) {
