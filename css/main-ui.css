@@ -5735,3 +5735,30 @@
 #chat-interface-screen {
     height: 100% !important;
 }
+
+/* 预设 APP：标签横向滚动，内容区独立纵向滚动。 */
+#preset-tabs {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 12px 16px 10px;
+    border-bottom: 1px solid var(--border-color);
+    background-color: var(--secondary-bg);
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+}
+#preset-tabs::-webkit-scrollbar { display: none; }
+#preset-content-container {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 16px;
+    box-sizing: border-box;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+}
+#preset-content-container .world-book-category-pane {
+    padding: 0;
+}
