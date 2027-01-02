@@ -84,6 +84,12 @@ const {
   runCurrentFactShadow
 } = require('./memory-current-fact-shadow');
 
+const {
+  requestXinchaoJson,
+  normalizeXinchaoHeartbeatBody,
+  sanitizeXinchaoNowPayload
+} = require('./xinchao-client');
+
 const PORT = Number(process.env.PORT || 8765);
 const BACKUP_DIR = process.env.MEMORY_BACKUP_DIR
   ? path.resolve(process.env.MEMORY_BACKUP_DIR)
@@ -3715,6 +3721,51 @@ const server = http.createServer(async (req, res) => {
       ok: false,
       error: 'Unauthorized'
     });
+    return;
+  }
+
+  // 心潮代理（2026-01 A 方案）：只暴露「此刻」只读块和内容无关的心跳。
+  // 心潮服务端的 SERVICE_TOKEN 只在 VPS 本机 .env 中读取，浏览器仍然只带
+  // memory-server 现有 Bearer；本段不读写 memory.db，也不改变既有路由行为。
+  if (pathname === '/xinchao/now' && req.method === 'GET') {
+    try {
+      const result = await requestXinchaoJson('/v1/now', { method: 'GET' });
+      if (!result.ok) throw new Error('xinchao HTTP ' + result.status);
+      sendJson(res, 200, sanitizeXinchaoNowPayload(result.data));
+    } catch (error) {
+      console.warn('[xinchao] /xinchao/now unavailable:', error.message || String(error));
+      sendJson(res, 503, {
+        ok: false,
+        error: 'Xinchao unavailable'
+      });
+    }
+    return;
+  }
+
+  if (pathname === '/xinchao/heartbeat' && req.method === 'POST') {
+    try {
+      const body = await readRequestBody(req);
+      const normalizedHeartbeat = normalizeXinchaoHeartbeatBody(body);
+      if (!normalizedHeartbeat.ok) {
+        sendJson(res, 400, {
+          ok: false,
+          error: normalizedHeartbeat.error
+        });
+        return;
+      }
+      const result = await requestXinchaoJson('/v1/heartbeat', {
+        method: 'POST',
+        body: normalizedHeartbeat.value
+      });
+      if (!result.ok) throw new Error('xinchao HTTP ' + result.status);
+      sendJson(res, 200, { ok: true });
+    } catch (error) {
+      console.warn('[xinchao] /xinchao/heartbeat unavailable:', error.message || String(error));
+      sendJson(res, 503, {
+        ok: false,
+        error: 'Xinchao unavailable'
+      });
+    }
     return;
   }
 
