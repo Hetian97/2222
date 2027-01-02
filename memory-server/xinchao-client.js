@@ -6,6 +6,18 @@ const DEFAULT_XINCHAO_URL = 'http://127.0.0.1:18110';
 const DEFAULT_XINCHAO_ENV_FILE = '/root/xinchao/.env';
 const DEFAULT_TIMEOUT_MS = 2500;
 const MAX_ID_LENGTH = 120;
+const XINCHAO_INTERACTION_TYPES = new Set([
+  'companionship',
+  'affection',
+  'intimacy',
+  'sharing',
+  'discovery',
+  'task_progress',
+  'reflection',
+  'conflict',
+  'loss',
+  'reconciliation'
+]);
 
 function getXinchaoBaseUrl(env = process.env) {
   const raw = String(env.XINCHAO_URL || DEFAULT_XINCHAO_URL).trim().replace(/\/+$/, '');
@@ -47,9 +59,9 @@ function getXinchaoServiceToken(envFile = process.env.XINCHAO_ENV_FILE || DEFAUL
   return parseXinchaoServiceTokenFromEnv(fs.readFileSync(envFile, 'utf8'));
 }
 
-function normalizeXinchaoHeartbeatBody(body) {
+function normalizeXinchaoEventIdentity(body, label) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) {
-    return { ok: false, error: 'heartbeat body must be a JSON object' };
+    return { ok: false, error: label + ' body must be a JSON object' };
   }
 
   const sessionId = typeof body.session_id === 'string' ? body.session_id.trim() : '';
@@ -68,16 +80,42 @@ function normalizeXinchaoHeartbeatBody(body) {
     return { ok: false, error: 'event_id is too long' };
   }
   if (/[\u0000-\u001f\u007f]/.test(sessionId + eventId)) {
-    return { ok: false, error: 'heartbeat identifiers contain control characters' };
+    return { ok: false, error: label + ' identifiers contain control characters' };
   }
 
-  // 只转发这两个不透明标识。即使调用方多传了 prompt/message/content，
-  // 也不会越过 memory-server 到达心潮。
   return {
     ok: true,
     value: {
       session_id: sessionId,
       event_id: eventId
+    }
+  };
+}
+
+function normalizeXinchaoHeartbeatBody(body) {
+  // 只转发两个不透明标识。即使调用方多传了 prompt/message/content，
+  // 也不会越过 memory-server 到达心潮。
+  return normalizeXinchaoEventIdentity(body, 'heartbeat');
+}
+
+function normalizeXinchaoInteractionBody(body) {
+  const identity = normalizeXinchaoEventIdentity(body, 'interaction');
+  if (!identity.ok) return identity;
+
+  const interactionType = typeof body.interaction_type === 'string'
+    ? body.interaction_type.trim().toLowerCase()
+    : '';
+  if (!XINCHAO_INTERACTION_TYPES.has(interactionType)) {
+    return { ok: false, error: 'interaction_type is invalid' };
+  }
+
+  // 只转发不透明标识和受限类型。聊天正文、tone、数值、session 状态等
+  // 一概不接受；驱动与情绪效果由心潮服务端按枚举固定映射。
+  return {
+    ok: true,
+    value: {
+      ...identity.value,
+      interaction_type: interactionType
     }
   };
 }
@@ -92,6 +130,20 @@ function sanitizeXinchaoNowPayload(payload) {
     digest: ok && typeof source.digest === 'string' ? source.digest : '',
     revision: Number.isFinite(revision) ? revision : 0,
     generatedAt: ok && typeof source.generatedAt === 'string' ? source.generatedAt : ''
+  };
+}
+
+function sanitizeXinchaoInteractionPayload(payload) {
+  const source = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
+  const interaction = source.interaction && typeof source.interaction === 'object'
+    ? source.interaction
+    : {};
+  return {
+    ok: true,
+    duplicate: source.duplicate === true,
+    applied: interaction.applied === true,
+    type: typeof interaction.type === 'string' ? interaction.type : '',
+    reasonCode: typeof interaction.reasonCode === 'string' ? interaction.reasonCode : ''
   };
 }
 
@@ -141,6 +193,8 @@ module.exports = {
   parseXinchaoServiceTokenFromEnv,
   getXinchaoServiceToken,
   normalizeXinchaoHeartbeatBody,
+  normalizeXinchaoInteractionBody,
   sanitizeXinchaoNowPayload,
+  sanitizeXinchaoInteractionPayload,
   requestXinchaoJson
 };

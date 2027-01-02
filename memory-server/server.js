@@ -3769,7 +3769,6 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-
   if (pathname === '/hotlist-mcp' && req.method === 'GET') {
     sendJson(res, 200, {
       ok: true,

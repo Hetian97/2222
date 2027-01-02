@@ -3,6 +3,7 @@
 // 只对「单聊 + 向量记忆 + 已启用外部记忆」的主角色生效：
 //   - 每轮生成前，经 memory-server /xinchao/now 读取「此刻」块；
 //   - 每条新的用户消息，经 /xinchao/heartbeat 回传不透明心跳。
+//   - 对规则能明确识别的对话，经 xinchao 网关的 /xinchao/interaction 回传受限互动类型。
 // 心潮的 SERVICE_TOKEN 只保存在 VPS；本模块不接触任何心潮令牌。
 // 心潮不可用时静默降级，绝不阻挡聊天和现有记忆系统。
 // ============================================================
@@ -20,10 +21,81 @@
   const WARN_INTERVAL_MS = 5 * 60 * 1000;
   const MAX_NOW_TEXT_LENGTH = 2000;
   const MAX_NOW_LINES = 16;
+  const SEMANTIC_ENABLED_STORAGE_KEY = 'ephone_xinchao_semantic_enabled';
+  const INTERACTION_ENDPOINT_STORAGE_KEY = 'ephone_xinchao_interaction_endpoint';
+  // 语义上报走已经部署好的 xinchao HTTPS 网关，避免重启 memory-server。
+  // 可用上面的 localStorage key 覆盖为其他自托管地址。
+  const DEFAULT_INTERACTION_ENDPOINT = 'https://xinchao.htw1.uk';
+
+  // 保守的本地规则分类：只在语义明确时上报一个类型，不发送聊天原文。
+  // 由心潮服务端把类型映射成受限的驱力/情绪变化。
+  const INTERACTION_RULES = [
+    {
+      type: 'reconciliation',
+      patterns: [
+        /对不起|我错了|我错啦|抱歉|原谅我|我原谅你|和好吧|和好了|重归于好|别生气|不要生气|不生气|没生气|没有生气|别气了|不气了|哄你|不吵了|不闹了|别吵了|别闹了|没吵架|不吵架|没有吵架|别分手|不要分手|不分开|别分开|我们和好|sorry|i apologize|apologize to you|forgive me|let's make up|make up with you/i
+      ]
+    },
+    {
+      type: 'conflict',
+      patterns: [
+        /吵架|争吵|吵一架|我生气了|我有点生气|我很生气|生你气|你让我生气|气死我了|气炸了|讨厌你|我恨你|恨死你|不理你|不想理你|别理你|滚开|你滚|闭嘴|冷战|闹别扭|你过分|太过分|受够你|烦死你|烦透你|不爱你|不喜欢你|不想你了|不在乎你|不原谅|不和好|i hate you|angry with you|angry at you|mad at you|fight with you|stop talking to me|go away|shut up|pissed off/i
+      ]
+    },
+    {
+      type: 'loss',
+      patterns: [
+        /去世|离世|过世|不在了|离开人世|失去(?:了)?(?:你|他|她|它|亲人|家人|朋友|宠物)|丧亲|葬礼|永别|分手吧|我们分手|想和你分开|想分手|绝交|passed away|passed on|died|death of|broke up|break up with you|breakup/i
+      ]
+    },
+    {
+      type: 'intimacy',
+      patterns: [
+        /做爱|性爱|性交|开房|上床|亲热|爱抚|抚摸|脱衣|脱光|要了你|想要你|亲我|吻我|抱紧我|贴紧我|一起睡|同床|床戏|make love|have sex|sex with you|kiss me|sleep with me|touch me/i
+      ]
+    },
+    {
+      type: 'affection',
+      patterns: [
+        /我爱你|爱你哦|爱你呀|喜欢你|想你了|好想你|很想你|想你啦|抱抱|抱一下|亲亲|贴贴|摸摸头|亲一口|么么哒?|辛苦了|辛苦啦|心疼你|好心疼|担心你|照顾好自己|好好照顾自己|别太累|注意休息|miss you|love you|i like you|sweetheart|take care of yourself|you are the best/i
+      ]
+    },
+    {
+      type: 'task_progress',
+      patterns: [
+        /(?:做完|写完|完成|搞定|弄完|提交|通过|开始|推进)[^，。！？!?,.]{0,8}了|做完了|写完了|完成了|搞定了|弄完了|提交了|通过了|开始了|推进了|有进展|进展顺利|进展不错|交稿了|交差了|考上了|拿下了|面试过了|工作完成|报告写完|作业写完|finished|completed|submitted|made progress|got it done|task done/i
+      ]
+    },
+    {
+      type: 'discovery',
+      patterns: [
+        /我发现|我发现了|发现了一个|原来如此|原来是这样|原来这|学到了|弄懂了|弄明白了|搞明白了|查到了|新发现|第一次知道|竟然是|居然是|没想到是|i found|i learned|i realized|i discovered|found out|turns out/i
+      ]
+    },
+    {
+      type: 'reflection',
+      patterns: [
+        /我想了想|想了想|我在想|反思|反省|感慨|回想|回顾|复盘|总结一下|让我意识到|我意识到|我明白了|我觉得自己|也许我|或许我|我在反思|我是不是错了|i reflected|thinking about|looking back|i realize/i
+      ]
+    },
+    {
+      type: 'sharing',
+      patterns: [
+        /今天|刚才|刚刚|昨天|前几天|最近我|我跟你说|跟你说|分享一下|分享个|分享一件|发生了一件|发生了件|我身边发生|今天发生|刚刚发生|我遇到|我看到|我听到|去了|买了|吃了|喝了|做了个|上班|下班|上学|放学|朋友说|妈妈说|爸爸说|同事说|i went|i saw|i heard|today i|yesterday i|i wanted to tell you|i'm sharing/i
+      ]
+    },
+    {
+      type: 'companionship',
+      patterns: [
+        /在吗|在不在|你在干嘛|你在做什么|陪我|聊聊天|聊会儿|聊天吗|和我聊聊|早安|早上好|午安|中午好|晚上好|晚安|你好呀|你好|嗨|哈喽|hello|hi there|good morning|good afternoon|good evening|good night|are you there|are you awake|talk to me|keep me company/i
+      ]
+    }
+  ];
 
   let memoryStore = { version: 1, chats: {} };
   let failureState = { until: 0, lastWarnAt: 0 };
   const inflightHeartbeats = new Map();
+  const inflightInteractions = new Map();
 
   function stableHash64(value) {
     const text = String(value || '');
@@ -60,6 +132,43 @@
     } catch (error) {
       return false;
     }
+  }
+
+  function isSemanticEnabled() {
+    try {
+      return window.localStorage.getItem(SEMANTIC_ENABLED_STORAGE_KEY) !== 'false';
+    } catch (error) {
+      return true;
+    }
+  }
+
+  function getInteractionEndpoint() {
+    try {
+      const saved = window.localStorage.getItem(INTERACTION_ENDPOINT_STORAGE_KEY);
+      if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
+    } catch (error) {}
+    return DEFAULT_INTERACTION_ENDPOINT;
+  }
+
+  function getMessageTextForSemantic(message) {
+    if (!message || message.role !== 'user' || message.isHidden) return '';
+    const messageType = String(message.type || '').trim().toLowerCase();
+    if (messageType && messageType !== 'text' && messageType !== 'voice_message') return '';
+    if (typeof message.content !== 'string') return '';
+    const text = message.content.trim();
+    if (!text || text.startsWith('/') || /^https?:\/\//i.test(text)) return '';
+    return text.slice(0, 1200);
+  }
+
+  function classifyUserInteraction(text) {
+    const normalized = String(text || '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+    if (!normalized) return '';
+    for (const rule of INTERACTION_RULES) {
+      for (const pattern of rule.patterns) {
+        if (pattern.test(normalized)) return rule.type;
+      }
+    }
+    return '';
   }
 
   function getChatIdentity(chat) {
@@ -152,7 +261,7 @@
       throw new Error('external memory endpoint is unavailable');
     }
 
-    const endpoint = String(vm.getExternalMemoryEndpoint(chat) || '').trim().replace(/\/+$/, '');
+    const endpoint = String(opts.endpoint || vm.getExternalMemoryEndpoint(chat) || '').trim().replace(/\/+$/, '');
     if (!endpoint) throw new Error('external memory endpoint is empty');
 
     const controller = new AbortController();
@@ -241,6 +350,79 @@
     return await task;
   }
 
+  async function interactionForLatestMessage(chat, chatIdentity, message, messageIdentity) {
+    if (!isSemanticEnabled()) return false;
+    const type = classifyUserInteraction(getMessageTextForSemantic(message));
+    if (!type) return false;
+
+    const store = readStore();
+    const entry = store.chats[chatIdentity.hash] || (store.chats[chatIdentity.hash] = {});
+    if (entry.lastInteractionKey === messageIdentity.key ||
+      entry.lastInteractionSkippedKey === messageIdentity.key) {
+      return false;
+    }
+    if (Date.now() < failureState.until) return false;
+
+    const interactionEventId = 'ephone-int-' + stableHash64(messageIdentity.key);
+    if (inflightInteractions.has(interactionEventId)) {
+      return await inflightInteractions.get(interactionEventId);
+    }
+
+    const age = Date.now() - Number(message.timestamp);
+    if (!Number.isFinite(age) || age > HEARTBEAT_MAX_AGE_MS) {
+      entry.lastInteractionSkippedKey = messageIdentity.key;
+      entry.lastInteractionSkippedAt = Date.now();
+      writeStore(store);
+      return false;
+    }
+
+    const task = (async function () {
+      entry.lastInteractionAttemptKey = messageIdentity.key;
+      entry.lastInteractionAttemptAt = Date.now();
+      entry.lastInteractionAttemptType = type;
+      entry.lastInteractionEventId = interactionEventId;
+      writeStore(store);
+
+      const result = await proxyRequest(chat, '/xinchao/interaction', {
+        method: 'POST',
+        endpoint: getInteractionEndpoint(),
+        body: {
+          session_id: chatIdentity.sessionId,
+          event_id: interactionEventId,
+          interaction_type: type
+        },
+        timeoutMs: HEARTBEAT_TIMEOUT_MS
+      });
+      if (!result || result.ok !== true) throw new Error('interaction was not accepted');
+
+      entry.lastInteractionKey = messageIdentity.key;
+      entry.lastInteractionType = type;
+      entry.lastInteractionAt = messageIdentity.timestamp;
+      entry.lastInteractionSuccessAt = Date.now();
+      entry.lastInteractionApplied = result.applied === true;
+      entry.lastInteractionReason = result.reasonCode || '';
+      writeStore(store);
+      console.info('[心潮] 语义互动已上报：', type, result.applied === true ? '已生效' : (result.reasonCode || '未生效'));
+      return true;
+    })().catch(function (error) {
+      if (!error || error.code !== 'XINCHAO_BACKOFF') {
+        console.warn('[心潮] 语义互动上报失败（不影响聊天）:', error && error.message ? error.message : error);
+      }
+      return false;
+    }).finally(function () {
+      inflightInteractions.delete(interactionEventId);
+    });
+
+    inflightInteractions.set(interactionEventId, task);
+    return await task;
+  }
+
+  async function recordUserMessage(chat, chatIdentity, message, messageIdentity) {
+    const heartbeatResult = await heartbeatForLatestMessage(chat, chatIdentity, message, messageIdentity);
+    await interactionForLatestMessage(chat, chatIdentity, message, messageIdentity);
+    return heartbeatResult;
+  }
+
   async function prepareTurn(chat, responseOptions) {
     try {
       if (!isEnabledForChat(chat)) return false;
@@ -254,7 +436,7 @@
       if (!chatIdentity || !message) return false;
       const messageIdentity = getMessageIdentity(chatIdentity, message);
       if (!messageIdentity) return false;
-      return await heartbeatForLatestMessage(chat, chatIdentity, message, messageIdentity);
+      return await recordUserMessage(chat, chatIdentity, message, messageIdentity);
     } catch (error) {
       return false;
     }
@@ -268,7 +450,7 @@
       if (!chatIdentity || !message) return false;
       const messageIdentity = getMessageIdentity(chatIdentity, message);
       if (!messageIdentity) return false;
-      return await heartbeatForLatestMessage(chat, chatIdentity, message, messageIdentity);
+      return await recordUserMessage(chat, chatIdentity, message, messageIdentity);
     } catch (error) {
       return false;
     }
@@ -302,13 +484,16 @@
 
   const XinchaoIntegration = {
     isEnabledForChat,
+    isSemanticEnabled,
+    getInteractionEndpoint,
     prepareTurn,
     buildPromptBlock,
     notifyLatestUserMessage,
     _test: {
       stableHash64,
       getChatIdentity,
-      getMessageIdentity
+      getMessageIdentity,
+      classifyUserInteraction
     }
   };
 
