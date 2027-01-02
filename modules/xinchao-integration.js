@@ -12,8 +12,10 @@
   const STORAGE_KEY = 'ephone_xinchao_state_v1';
   const STORAGE_CHAT_LIMIT = 12;
   const HEARTBEAT_MAX_AGE_MS = 15 * 60 * 1000;
-  const HEARTBEAT_TIMEOUT_MS = 1500;
-  const NOW_TIMEOUT_MS = 2500;
+  // 经公网（尤其 Cloudflare 冷连接）到 memory-server 的 TLS/往返可超过 1 秒；
+  // 5 秒留足余量。连接正常且复用时通常远低于此值。
+  const HEARTBEAT_TIMEOUT_MS = 5000;
+  const NOW_TIMEOUT_MS = 5000;
   const FAILURE_BACKOFF_MS = 30 * 1000;
   const WARN_INTERVAL_MS = 5 * 60 * 1000;
   const MAX_NOW_TEXT_LENGTH = 2000;
