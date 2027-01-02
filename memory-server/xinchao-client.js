@@ -18,6 +18,11 @@ const XINCHAO_INTERACTION_TYPES = new Set([
   'loss',
   'reconciliation'
 ]);
+const XINCHAO_CONTEXT_SECTION_IDS = new Set([
+  'handoff_notes',
+  'dream_residue',
+  'recent_continuity'
+]);
 
 function getXinchaoBaseUrl(env = process.env) {
   const raw = String(env.XINCHAO_URL || DEFAULT_XINCHAO_URL).trim().replace(/\/+$/, '');
@@ -147,6 +152,33 @@ function sanitizeXinchaoInteractionPayload(payload) {
   };
 }
 
+function sanitizeXinchaoContextPayload(payload) {
+  const source = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
+  const rawSections = Array.isArray(source.sections) ? source.sections : [];
+  const sections = [];
+  for (const section of rawSections) {
+    if (!section || typeof section !== 'object') continue;
+    const id = String(section.id || '');
+    if (!XINCHAO_CONTEXT_SECTION_IDS.has(id)) continue;
+    const content = typeof section.content === 'string' ? section.content.trim() : '';
+    if (!content) continue;
+    // 动态状态已由 /xinchao/now 每轮提供，这里只保留此刻没有的短期延续。
+    sections.push({
+      id,
+      content: content.slice(0, 2400)
+    });
+  }
+  return {
+    ok: true,
+    delivered: source.delivered === true,
+    alreadyDelivered: source.alreadyDelivered === true,
+    generatedAt: typeof source.generatedAt === 'string' ? source.generatedAt : '',
+    expiresAt: typeof source.expiresAt === 'string' ? source.expiresAt : '',
+    digest: typeof source.digest === 'string' ? source.digest : '',
+    sections
+  };
+}
+
 async function requestXinchaoJson(upstreamPath, options = {}, fetchImpl = globalThis.fetch) {
   const {
     method = 'GET',
@@ -196,5 +228,6 @@ module.exports = {
   normalizeXinchaoInteractionBody,
   sanitizeXinchaoNowPayload,
   sanitizeXinchaoInteractionPayload,
+  sanitizeXinchaoContextPayload,
   requestXinchaoJson
 };

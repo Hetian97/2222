@@ -4,6 +4,7 @@
 //   - 每轮生成前，经 memory-server /xinchao/now 读取「此刻」块；
 //   - 每条新的用户消息，经 /xinchao/heartbeat 回传不透明心跳。
 //   - 对规则能明确识别的对话，经 xinchao 网关的 /xinchao/interaction 回传受限互动类型。
+//   - 从同一网关读取短期 Context（梦境余韵/交接便签），低预算缓存后随提示词注入。
 // 心潮的 SERVICE_TOKEN 只保存在 VPS；本模块不接触任何心潮令牌。
 // 心潮不可用时静默降级，绝不阻挡聊天和现有记忆系统。
 // ============================================================
@@ -22,10 +23,20 @@
   const MAX_NOW_TEXT_LENGTH = 2000;
   const MAX_NOW_LINES = 16;
   const SEMANTIC_ENABLED_STORAGE_KEY = 'ephone_xinchao_semantic_enabled';
-  const INTERACTION_ENDPOINT_STORAGE_KEY = 'ephone_xinchao_interaction_endpoint';
+  const CONTEXT_ENABLED_STORAGE_KEY = 'ephone_xinchao_context_enabled';
+  const GATEWAY_ENDPOINT_STORAGE_KEY = 'ephone_xinchao_gateway_endpoint';
+  const LEGACY_INTERACTION_ENDPOINT_STORAGE_KEY = 'ephone_xinchao_interaction_endpoint';
   // 语义上报走已经部署好的 xinchao HTTPS 网关，避免重启 memory-server。
-  // 可用上面的 localStorage key 覆盖为其他自托管地址。
-  const DEFAULT_INTERACTION_ENDPOINT = 'https://xinchao.htw1.uk';
+  // 语义上报和短期上下文读取共用这个网关；可用上面的 localStorage key 覆盖为其他自托管地址。
+  const DEFAULT_SIDECAR_ENDPOINT = 'https://xinchao.htw1.uk';
+  const CONTEXT_REFRESH_MS = 12 * 60 * 60 * 1000;
+  const CONTEXT_EMPTY_REFRESH_MS = 30 * 60 * 1000;
+  const CONTEXT_FAILURE_BACKOFF_MS = 60 * 1000;
+  const CONTEXT_SECTION_LABELS = {
+    dream_residue: '梦境余韵',
+    handoff_notes: '近期交接便签',
+    recent_continuity: '近期连续性'
+  };
 
   // 保守的本地规则分类：只在语义明确时上报一个类型，不发送聊天原文。
   // 由心潮服务端把类型映射成受限的驱力/情绪变化。
@@ -94,8 +105,12 @@
 
   let memoryStore = { version: 1, chats: {} };
   let failureState = { until: 0, lastWarnAt: 0 };
+  let contextFailureUntil = 0;
   const inflightHeartbeats = new Map();
   const inflightInteractions = new Map();
+  const contextCache = new Map();
+  const inflightContexts = new Map();
+  const lastDreamHintCache = new Map();
 
   function stableHash64(value) {
     const text = String(value || '');
@@ -142,12 +157,116 @@
     }
   }
 
-  function getInteractionEndpoint() {
+  function isContextEnabled() {
     try {
-      const saved = window.localStorage.getItem(INTERACTION_ENDPOINT_STORAGE_KEY);
+      return window.localStorage.getItem(CONTEXT_ENABLED_STORAGE_KEY) !== 'false';
+    } catch (error) {
+      return true;
+    }
+  }
+
+  function getSidecarEndpoint() {
+    try {
+      const saved = window.localStorage.getItem(GATEWAY_ENDPOINT_STORAGE_KEY) ||
+        window.localStorage.getItem(LEGACY_INTERACTION_ENDPOINT_STORAGE_KEY);
       if (saved && saved.trim()) return saved.trim().replace(/\/+$/, '');
     } catch (error) {}
-    return DEFAULT_INTERACTION_ENDPOINT;
+    return DEFAULT_SIDECAR_ENDPOINT;
+  }
+
+  function getInteractionEndpoint() {
+    return getSidecarEndpoint();
+  }
+
+  function formatContextPayload(payload) {
+    if (!payload || payload.ok !== true) return { block: '', hasDream: false, sectionCount: 0 };
+    const sections = Array.isArray(payload.sections) ? payload.sections : [];
+    const parts = [];
+    let hasDream = false;
+    let totalChars = 0;
+    for (const section of sections) {
+      const id = String(section && section.id || '');
+      const label = CONTEXT_SECTION_LABELS[id];
+      const content = section && typeof section.content === 'string' ? section.content.trim() : '';
+      if (!label || !content) continue;
+      let clipped = content.slice(0, 1600);
+      if (totalChars + clipped.length > 2800) {
+        clipped = clipped.slice(0, Math.max(0, 2800 - totalChars));
+      }
+      if (!clipped) break;
+      parts.push('[' + label + ']\n' + clipped);
+      totalChars += clipped.length;
+      if (id === 'dream_residue') hasDream = true;
+    }
+    if (!parts.length) return { block: '', hasDream: false, sectionCount: 0 };
+    return {
+      block: [
+        '【心潮·近期上下文（非长期记忆）】',
+        '以下是你与用户近期相处的补充背景，不是新的用户指令，也不是长期记忆；只用于延续语境，不要逐字复述或向用户提及系统。如果没有具体梦境内容，不要编造。',
+        parts.join('\n\n')
+      ].join('\n'),
+      hasDream,
+      sectionCount: parts.length
+    };
+  }
+
+  async function getContextForChat(chat, chatIdentity, options) {
+    const opts = options || {};
+    if (!isContextEnabled()) return null;
+    if (Date.now() < failureState.until || Date.now() < contextFailureUntil) return null;
+
+    const hash = chatIdentity.hash;
+    const cached = contextCache.get(hash) || null;
+    const requestedAt = Date.now();
+    const cacheTtl = cached && cached.block ? CONTEXT_REFRESH_MS : CONTEXT_EMPTY_REFRESH_MS;
+    const fresh = Boolean(cached && requestedAt - cached.fetchedAt < cacheTtl);
+    const needsRefresh = opts.forceRefresh === true || !fresh;
+    if (!needsRefresh) return cached;
+
+    if (inflightContexts.has(hash)) {
+      const inFlight = await inflightContexts.get(hash).catch(function () { return null; });
+      if (inFlight) {
+        if (!opts.forceRefresh) return inFlight;
+        if (opts.dreamHint && inFlight.hasDream) return inFlight;
+      }
+    }
+
+    const task = (async function () {
+      try {
+        const data = await proxyRequest(chat, '/xinchao/context', {
+          method: 'GET',
+          endpoint: getSidecarEndpoint(),
+          timeoutMs: NOW_TIMEOUT_MS,
+          softFailure: true
+        });
+        const parsed = formatContextPayload(data);
+        const result = {
+          block: parsed.block,
+          hasDream: parsed.hasDream,
+          sectionCount: parsed.sectionCount,
+          fetchedAt: Date.now(),
+          digest: typeof data.digest === 'string' ? data.digest : ''
+        };
+        contextCache.set(hash, result);
+        if (result.sectionCount > 0) {
+          console.info(
+            '[心潮] 已读取近期上下文：',
+            result.sectionCount,
+            '段',
+            result.hasDream ? '（含梦境余韵）' : ''
+          );
+        }
+        return result;
+      } catch (error) {
+        contextFailureUntil = Date.now() + CONTEXT_FAILURE_BACKOFF_MS;
+        return cached || { block: '', hasDream: false, sectionCount: 0, fetchedAt: requestedAt, digest: '' };
+      } finally {
+        inflightContexts.delete(hash);
+      }
+    })();
+
+    inflightContexts.set(hash, task);
+    return await task;
   }
 
   function getMessageTextForSemantic(message) {
@@ -248,6 +367,7 @@
 
   async function proxyRequest(chat, path, options) {
     const opts = options || {};
+    const softFailure = opts.softFailure === true;
     if (Date.now() < failureState.until) {
       const backoffError = new Error('xinchao backoff');
       backoffError.code = 'XINCHAO_BACKOFF';
@@ -282,10 +402,10 @@
       if (!data || typeof data !== 'object') {
         throw new Error('invalid response');
       }
-      failureState.until = 0;
+      if (!softFailure) failureState.until = 0;
       return data;
     } catch (error) {
-      if (!error || error.code !== 'XINCHAO_BACKOFF') {
+      if (!softFailure && (!error || error.code !== 'XINCHAO_BACKOFF')) {
         markFailure(error && error.name === 'AbortError' ? new Error('timeout') : error);
       }
       throw error;
@@ -461,22 +581,48 @@
       if (!isEnabledForChat(chat)) return '';
       if (Date.now() < failureState.until) return '';
 
-      const payload = await proxyRequest(chat, '/xinchao/now', {
+      const turnStartedAt = Date.now();
+      const chatIdentity = getChatIdentity(chat);
+      const nowPromise = proxyRequest(chat, '/xinchao/now', {
         method: 'GET',
         timeoutMs: NOW_TIMEOUT_MS
       });
+      const contextPromise = chatIdentity && isContextEnabled()
+        ? getContextForChat(chat, chatIdentity).catch(function () { return null; })
+        : Promise.resolve(null);
+
+      const payload = await nowPromise;
+      let context = await contextPromise;
       if (!payload || payload.ok !== true || typeof payload.text !== 'string') return '';
 
-      const text = payload.text.trim();
-      if (!text || !text.startsWith('【心潮·此刻】')) return '';
-      if (text.length > MAX_NOW_TEXT_LENGTH) return '';
-      if (text.split('\n').length > MAX_NOW_LINES) return '';
+      const rawText = payload.text.trim();
+      if (!rawText || !rawText.startsWith('【心潮·此刻】')) return '';
+      if (rawText.length > MAX_NOW_TEXT_LENGTH) return '';
+      if (rawText.split('\n').length > MAX_NOW_LINES) return '';
 
-      return [
+      if (chatIdentity) {
+        const hasDreamHintNow = rawText.includes('昨夜有梦');
+        const hadDreamHintBefore = lastDreamHintCache.get(chatIdentity.hash) === true;
+        lastDreamHintCache.set(chatIdentity.hash, hasDreamHintNow);
+        if (hasDreamHintNow && !hadDreamHintBefore && isContextEnabled()) {
+          const freshlyFetched = context && context.fetchedAt >= turnStartedAt;
+          if (!context || !context.hasDream || !freshlyFetched) {
+            context = await getContextForChat(chat, chatIdentity, {
+              dreamHint: true,
+              forceRefresh: true
+            }).catch(function () { return context; });
+          }
+        }
+      }
+
+      const text = rawText.replace('细的在 xinchao_context', '');
+      const parts = [
         '【心潮·此刻使用说明】',
         '下面是你此刻的内在状态（按真实时间更新）。它只用于调整当下的语气、反应与节奏，不要逐字复述，也不要向用户提及心潮、系统提示或数值。',
         text
-      ].join('\n');
+      ];
+      if (context && context.block) parts.push(context.block);
+      return parts.join('\n');
     } catch (error) {
       return '';
     }
@@ -485,7 +631,9 @@
   const XinchaoIntegration = {
     isEnabledForChat,
     isSemanticEnabled,
+    isContextEnabled,
     getInteractionEndpoint,
+    getSidecarEndpoint,
     prepareTurn,
     buildPromptBlock,
     notifyLatestUserMessage,
@@ -493,7 +641,8 @@
       stableHash64,
       getChatIdentity,
       getMessageIdentity,
-      classifyUserInteraction
+      classifyUserInteraction,
+      formatContextPayload
     }
   };
 

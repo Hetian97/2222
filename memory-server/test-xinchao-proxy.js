@@ -11,6 +11,7 @@ const {
   normalizeXinchaoInteractionBody,
   sanitizeXinchaoNowPayload,
   sanitizeXinchaoInteractionPayload,
+  sanitizeXinchaoContextPayload,
   requestXinchaoJson
 } = require('./xinchao-client');
 
@@ -102,6 +103,42 @@ const {
     applied: false,
     type: 'sharing',
     reasonCode: 'duplicate_event'
+  });
+
+  assert.deepEqual(sanitizeXinchaoContextPayload({
+    delivered: true,
+    alreadyDelivered: false,
+    generatedAt: '2027-01-02T08:00:00.000Z',
+    expiresAt: '2027-01-02T08:15:00.000Z',
+    digest: 'context-digest',
+    sections: [
+      { id: 'dynamic_state', content: 'must be replaced by /now' },
+      { id: 'handoff_notes', content: '  近期交接摘要  ', data: { hidden: true } },
+      { id: 'dream_residue', content: '梦境余韵正文', source: 'xinchao' },
+      { id: 'recent_continuity', content: '近期连续性', source: 'ombre-brain' },
+      { id: 'unexpected', content: 'must not escape' }
+    ]
+  }), {
+    ok: true,
+    delivered: true,
+    alreadyDelivered: false,
+    generatedAt: '2027-01-02T08:00:00.000Z',
+    expiresAt: '2027-01-02T08:15:00.000Z',
+    digest: 'context-digest',
+    sections: [
+      { id: 'handoff_notes', content: '近期交接摘要' },
+      { id: 'dream_residue', content: '梦境余韵正文' },
+      { id: 'recent_continuity', content: '近期连续性' }
+    ]
+  });
+  assert.deepEqual(sanitizeXinchaoContextPayload({ delivered: false, alreadyDelivered: true }), {
+    ok: true,
+    delivered: false,
+    alreadyDelivered: true,
+    generatedAt: '',
+    expiresAt: '',
+    digest: '',
+    sections: []
   });
 
   const now = sanitizeXinchaoNowPayload({
