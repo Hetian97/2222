@@ -2083,6 +2083,15 @@ window.initEventBindingsA = async function(state, db) {
       localStorage.setItem('couplespace-api-key', state.apiConfig.couplespaceApiKey);
       localStorage.setItem('couplespace-model', state.apiConfig.couplespaceModel);
 
+      // 心潮模型 API（模型梦境 / 自主念头）
+      state.apiConfig.xinchaoProxyUrl = document.getElementById('xinchao-proxy-url').value.trim();
+      state.apiConfig.xinchaoApiKey = document.getElementById('xinchao-api-key').value.trim();
+      const xinchaoModelInput = document.getElementById('xinchao-model-input').value.trim();
+      state.apiConfig.xinchaoModel = xinchaoModelInput || document.getElementById('xinchao-model-select').value;
+      localStorage.setItem('xinchao-proxy-url', state.apiConfig.xinchaoProxyUrl);
+      localStorage.setItem('xinchao-api-key', state.apiConfig.xinchaoApiKey);
+      localStorage.setItem('xinchao-model', state.apiConfig.xinchaoModel);
+
       // MCP 后台 API
       state.apiConfig.mcpBackgroundProxyUrl = document.getElementById('mcp-background-proxy-url').value.trim();
       state.apiConfig.mcpBackgroundApiKey = document.getElementById('mcp-background-api-key').value.trim();
@@ -2259,6 +2268,11 @@ window.initEventBindingsA = async function(state, db) {
       if (apiStreamSwitch) {
         state.globalSettings.enableApiStream = apiStreamSwitch.checked;
       }
+
+      // 心潮模型总开关、费用保护、梦境频率（模块负责数值规范化与状态回写）
+      if (window.XinchaoModel && typeof window.XinchaoModel.captureModelControls === 'function') {
+        window.XinchaoModel.captureModelControls();
+      }
       
       await db.globalSettings.put(state.globalSettings);
       
@@ -2307,6 +2321,11 @@ window.initEventBindingsA = async function(state, db) {
       if (typeof saveOpenAIImageSettings === 'function') saveOpenAIImageSettings();
       if (typeof saveUserImageAppearancePrompts === 'function') saveUserImageAppearancePrompts();
 
+      // 同步到自己的 VPS；失败只在设置页/Toast 提示，不回滚本机已保存的设置。
+      if (window.XinchaoModel && typeof window.XinchaoModel.syncAfterSave === 'function') {
+        window.XinchaoModel.syncAfterSave();
+      }
+
       alert('所有API与后台设置已保存!');
     });
 
@@ -2347,10 +2366,21 @@ window.initEventBindingsA = async function(state, db) {
           }
         };
 
-        const response = await fetch(
-          isGemini ? `${GEMINI_API_URL}?key=${getRandomValue(key)}` : `${url}/v1/models`,
-          fetchOptions
-        );
+        const normalizedUrl = url.replace(/\/+$/, '');
+        let modelsUrl;
+        if (isGemini) {
+          modelsUrl = `${GEMINI_API_URL}?key=${getRandomValue(key)}`;
+        } else if (selectId === 'xinchao-model-select') {
+          if (/\/chat\/completions$/i.test(normalizedUrl)) {
+            throw new Error('反代地址请填写到 /v1 为止，不要填完整的 /chat/completions 路径');
+          }
+          modelsUrl = /\/v\d+(?:beta)?(?:\/openai)?$/i.test(normalizedUrl)
+            ? `${normalizedUrl}/models`
+            : `${normalizedUrl}/v1/models`;
+        } else {
+          modelsUrl = `${normalizedUrl}/v1/models`;
+        }
+        const response = await fetch(modelsUrl, fetchOptions);
 
         if (!response.ok) {
           const errorText = await response.text();
@@ -2369,7 +2399,11 @@ window.initEventBindingsA = async function(state, db) {
         const modelSelect = document.getElementById(selectId);
         modelSelect.innerHTML = '';
 
-        const savedModel = selectId === 'model-select' ? state.apiConfig.model : state.apiConfig.secondaryModel;
+        const savedModel = selectId === 'model-select'
+          ? state.apiConfig.model
+          : selectId === 'xinchao-model-select'
+            ? state.apiConfig.xinchaoModel
+            : state.apiConfig.secondaryModel;
 
         models.forEach(model => {
           const option = document.createElement('option');
@@ -2412,6 +2446,10 @@ window.initEventBindingsA = async function(state, db) {
     
     document.getElementById('fetch-couplespace-models-btn').addEventListener('click', () => {
       fetchModels('couplespace-proxy-url', 'couplespace-api-key', 'couplespace-model-select');
+    });
+
+    document.getElementById('fetch-xinchao-models-btn')?.addEventListener('click', () => {
+      fetchModels('xinchao-proxy-url', 'xinchao-api-key', 'xinchao-model-select');
     });
 
     document.getElementById('fetch-mcp-background-models-btn')?.addEventListener('click', () => {
@@ -2458,6 +2496,13 @@ window.initEventBindingsA = async function(state, db) {
       const selectedModel = e.target.value;
       if (selectedModel) {
         document.getElementById('couplespace-model-input').value = selectedModel;
+      }
+    });
+
+    document.getElementById('xinchao-model-select')?.addEventListener('change', (e) => {
+      const selectedModel = e.target.value;
+      if (selectedModel) {
+        document.getElementById('xinchao-model-input').value = selectedModel;
       }
     });
 

@@ -137,13 +137,14 @@
 
     if (['apiPresetManagement', 'apiPrimarySettings', 'apiSecondarySettings',
       'apiBackgroundSettings', 'apiMemorySummarySettings', 'apiMcpBackgroundSettings',
-      'apiVisionSettings', 'apiCoupleSpaceSettings'].includes(key)) return 'api';
+      'apiVisionSettings', 'apiCoupleSpaceSettings', 'apiXinchaoModelSettings'].includes(key)) return 'api';
     if (key === 'apiBgActivitySettings') return 'ai';
     if (['apiTtsSettings', 'apiImageGenSettings'].includes(key)) return 'media';
 
     if (/参数设置|高级参数|识图优化|AI行为控制|回复与提示词|角色主动行为|提示词管理/.test(text)) return 'ai';
     if (/云服务与存储|数据管理/.test(text)) return 'storage';
     if (/后台保活|系统级通知|自动唤醒/.test(text)) return 'notify';
+    if (key === 'apiXinchaoAutonomousSettings') return 'notify';
     if (/应用更新|许愿|反馈/.test(text)) return 'about';
     if (/调试工具|悬浮球快捷工具|性能与显示|截图水印/.test(text)) return 'general';
     return 'general';

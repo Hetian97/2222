@@ -825,7 +825,10 @@
         (preset.minimaxModel || 'speech-01') === (currentConfig.minimaxModel || 'speech-01') &&
         (preset.couplespaceProxyUrl || '') === (currentConfig.couplespaceProxyUrl || '') &&
         (preset.couplespaceApiKey || '') === (currentConfig.couplespaceApiKey || '') &&
-        (preset.couplespaceModel || '') === (currentConfig.couplespaceModel || '')
+        (preset.couplespaceModel || '') === (currentConfig.couplespaceModel || '') &&
+        (preset.xinchaoProxyUrl || '') === (currentConfig.xinchaoProxyUrl || '') &&
+        (preset.xinchaoApiKey || '') === (currentConfig.xinchaoApiKey || '') &&
+        (preset.xinchaoModel || '') === (currentConfig.xinchaoModel || '')
       ) {
         matchingPresetId = preset.id;
         break;
@@ -875,6 +878,9 @@
         couplespaceProxyUrl: preset.couplespaceProxyUrl || '',
         couplespaceApiKey: preset.couplespaceApiKey || '',
         couplespaceModel: preset.couplespaceModel || '',
+        xinchaoProxyUrl: preset.xinchaoProxyUrl || '',
+        xinchaoApiKey: preset.xinchaoApiKey || '',
+        xinchaoModel: preset.xinchaoModel || '',
         mcpBackgroundProxyUrl: preset.mcpBackgroundProxyUrl || '',
         mcpBackgroundApiKey: preset.mcpBackgroundApiKey || '',
         mcpBackgroundModel: preset.mcpBackgroundModel || '',
@@ -931,6 +937,9 @@
       localStorage.setItem('couplespace-proxy-url', state.apiConfig.couplespaceProxyUrl || '');
       localStorage.setItem('couplespace-api-key', state.apiConfig.couplespaceApiKey || '');
       localStorage.setItem('couplespace-model', state.apiConfig.couplespaceModel || '');
+      localStorage.setItem('xinchao-proxy-url', state.apiConfig.xinchaoProxyUrl || '');
+      localStorage.setItem('xinchao-api-key', state.apiConfig.xinchaoApiKey || '');
+      localStorage.setItem('xinchao-model', state.apiConfig.xinchaoModel || '');
       localStorage.setItem('mcp-background-proxy-url', state.apiConfig.mcpBackgroundProxyUrl || '');
       localStorage.setItem('mcp-background-api-key', state.apiConfig.mcpBackgroundApiKey || '');
       localStorage.setItem('mcp-background-model', state.apiConfig.mcpBackgroundModel || '');
@@ -954,6 +963,13 @@
       if (couplespaceModelSelect && state.apiConfig.couplespaceModel) {
         couplespaceModelSelect.value = state.apiConfig.couplespaceModel;
       }
+      document.getElementById('xinchao-proxy-url').value = state.apiConfig.xinchaoProxyUrl || '';
+      document.getElementById('xinchao-api-key').value = state.apiConfig.xinchaoApiKey || '';
+      document.getElementById('xinchao-model-input').value = state.apiConfig.xinchaoModel || '';
+      const xinchaoModelSelect = document.getElementById('xinchao-model-select');
+      if (xinchaoModelSelect && state.apiConfig.xinchaoModel) {
+        xinchaoModelSelect.value = state.apiConfig.xinchaoModel;
+      }
 
       document.getElementById('fetch-models-btn').click();
       if (preset.secondaryProxyUrl && preset.secondaryApiKey) {
@@ -967,6 +983,9 @@
       }
       if (preset.couplespaceProxyUrl && preset.couplespaceApiKey) {
         document.getElementById('fetch-couplespace-models-btn').click();
+      }
+      if (preset.xinchaoProxyUrl && preset.xinchaoApiKey) {
+        document.getElementById('fetch-xinchao-models-btn')?.click();
       }
       //alert(`已加载预设 "${preset.name}"`);
     }
@@ -1002,6 +1021,9 @@
       couplespaceProxyUrl: document.getElementById('couplespace-proxy-url').value.trim(),
       couplespaceApiKey: document.getElementById('couplespace-api-key').value.trim(),
       couplespaceModel: document.getElementById('couplespace-model-input').value.trim() || document.getElementById('couplespace-model-select').value,
+      xinchaoProxyUrl: document.getElementById('xinchao-proxy-url').value.trim(),
+      xinchaoApiKey: document.getElementById('xinchao-api-key').value.trim(),
+      xinchaoModel: document.getElementById('xinchao-model-input').value.trim() || document.getElementById('xinchao-model-select').value,
       mcpBackgroundProxyUrl: document.getElementById('mcp-background-proxy-url').value.trim(),
       mcpBackgroundApiKey: document.getElementById('mcp-background-api-key').value.trim(),
       mcpBackgroundModel: document.getElementById('mcp-background-model-input').value.trim() || document.getElementById('mcp-background-model-select').value,
@@ -1073,6 +1095,16 @@
     document.getElementById('couplespace-proxy-url').value = state.apiConfig.couplespaceProxyUrl || '';
     document.getElementById('couplespace-api-key').value = state.apiConfig.couplespaceApiKey || '';
     document.getElementById('couplespace-model-input').value = state.apiConfig.couplespaceModel || '';
+    // 心潮模型 API 回填
+    document.getElementById('xinchao-proxy-url').value = state.apiConfig.xinchaoProxyUrl || '';
+    document.getElementById('xinchao-api-key').value = state.apiConfig.xinchaoApiKey || '';
+    document.getElementById('xinchao-model-input').value = state.apiConfig.xinchaoModel || '';
+    {
+      const xinchaoModelSelect = document.getElementById('xinchao-model-select');
+      if (xinchaoModelSelect && state.apiConfig.xinchaoModel) {
+        xinchaoModelSelect.value = state.apiConfig.xinchaoModel;
+      }
+    }
     document.getElementById('mcp-background-proxy-url').value = state.apiConfig.mcpBackgroundProxyUrl || '';
     document.getElementById('mcp-background-api-key').value = state.apiConfig.mcpBackgroundApiKey || '';
     document.getElementById('mcp-background-model-input').value = state.apiConfig.mcpBackgroundModel || '';

@@ -220,7 +220,7 @@ self.addEventListener('notificationclick', event => {
   event.notification.close();
   
   const chatId = event.notification.data?.chatId;
-  const urlToOpen = chatId ? `/?openChat=${chatId}` : '/';
+  const urlToOpen = chatId ? `/?openChat=${encodeURIComponent(chatId)}` : '/';
   
   event.waitUntil(
     clients.matchAll({ type: 'window', includeUncontrolled: true })

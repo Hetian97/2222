@@ -10,6 +10,7 @@
     'imgbb-api-key': 'imgbbApiKey',
     'minimax-api-key': 'minimaxApiKey',
     'couplespace-api-key': 'couplespaceApiKey',
+    'xinchao-api-key': 'xinchaoApiKey',
     'mcp-background-api-key': 'mcpBackgroundApiKey',
     'summary-api-key': 'summaryApiKey',
     'catbox-userhash': 'catboxUserHash',

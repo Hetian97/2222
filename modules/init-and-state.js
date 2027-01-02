@@ -209,6 +209,22 @@ document.addEventListener('DOMContentLoaded', () => {
         pollSeconds: 15,
         showWakeMessage: true
       },
+      xinchaoModel: {
+        enabled: false,
+        dailyLimit: 6,
+        windowStart: '00:00',
+        windowEnd: '23:59',
+        dreamMinIntervalHours: 12,
+        dreamMaxPerDay: 2
+      },
+      xinchaoNotifications: {
+        enabled: false,
+        targetChatId: '',
+        targetCharName: '',
+        autonomousMinIntervalHours: 12,
+        autonomousMaxPerDay: 2,
+        autonomousIdleHours: 12
+      },
     };
     state.globalSettings = {
       ...defaultGlobalSettings,
@@ -259,6 +275,16 @@ document.addEventListener('DOMContentLoaded', () => {
     state.globalSettings.aisayWake = {
       ...defaultGlobalSettings.aisayWake,
       ...(state.globalSettings.aisayWake || {})
+    };
+
+    state.globalSettings.xinchaoModel = {
+      ...defaultGlobalSettings.xinchaoModel,
+      ...(state.globalSettings.xinchaoModel || {})
+    };
+
+    state.globalSettings.xinchaoNotifications = {
+      ...defaultGlobalSettings.xinchaoNotifications,
+      ...(state.globalSettings.xinchaoNotifications || {})
     };
 
     state.globalSettings.appIcons = {
@@ -546,6 +572,9 @@ document.addEventListener('DOMContentLoaded', () => {
       couplespaceProxyUrl: '',
       couplespaceApiKey: '',
       couplespaceModel: '',
+      xinchaoProxyUrl: '',
+      xinchaoApiKey: '',
+      xinchaoModel: '',
       mcpBackgroundProxyUrl: '',
       mcpBackgroundApiKey: '',
       mcpBackgroundModel: '',
@@ -608,6 +637,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (localStorage.getItem('couplespace-model') !== null) {
       state.apiConfig.couplespaceModel = localStorage.getItem('couplespace-model');
+    }
+    // 心潮模型 API（梦境 / 自主念头）
+    if (localStorage.getItem('xinchao-proxy-url') !== null) {
+      state.apiConfig.xinchaoProxyUrl = localStorage.getItem('xinchao-proxy-url');
+    }
+    if (localStorage.getItem('xinchao-api-key') !== null) {
+      state.apiConfig.xinchaoApiKey = localStorage.getItem('xinchao-api-key');
+    }
+    if (localStorage.getItem('xinchao-model') !== null) {
+      state.apiConfig.xinchaoModel = localStorage.getItem('xinchao-model');
     }
     // MCP 后台 API
     if (localStorage.getItem('mcp-background-proxy-url') !== null) state.apiConfig.mcpBackgroundProxyUrl = localStorage.getItem('mcp-background-proxy-url');
@@ -691,6 +730,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (typeof window.initAisayWakeClient === 'function') {
       window.initAisayWakeClient(state, db);
     }
+    if (typeof window.initXinchaoModelClient === 'function') {
+      window.initXinchaoModelClient(state, db);
+    }
     initializeBackgroundKeepAlive();
     bindBackgroundKeepAliveEvents();
     loadBackgroundKeepAliveSettings();
@@ -705,6 +747,11 @@ document.addEventListener('DOMContentLoaded', () => {
     await window.ensureUnifiedApiKeyStorage?.();
 
     showScreen('home-screen');
+    setTimeout(() => {
+      if (window.XinchaoModel && typeof window.XinchaoModel.openPendingNotificationChat === 'function') {
+        window.XinchaoModel.openPendingNotificationChat();
+      }
+    }, 0);
   }
 
   init();
