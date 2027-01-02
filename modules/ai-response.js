@@ -2611,6 +2611,16 @@ ${linkedContents}
     if (!chat) return;
     const memoryActionType = String(responseOptions.memoryActionType || 'reply');
 
+      // 心潮 A 方案：在开始生成前先回传本轮心跳，让「此刻」能正确反映醒/睡。
+      // prepareTurn 只在主角色（单聊 + 向量记忆 + 外部记忆启用）生效；任何失败都不会阻断回复。
+      if (!chat.isGroup && window.XinchaoIntegration && typeof window.XinchaoIntegration.prepareTurn === 'function') {
+        try {
+          await window.XinchaoIntegration.prepareTurn(chat, responseOptions);
+        } catch (error) {
+          console.warn('[Xinchao] 心跳准备失败，已跳过:', error && error.message ? error.message : error);
+        }
+      }
+
       // role reply sanitizer v1: sanitize new assistant replies before saving/rendering.
       function escapeReplySanitizerRegExp(text) {
         const specials = "\\^$*+?.()|{}[]";
@@ -5447,6 +5457,19 @@ ${getActiveThoughtsPrompt()}
       if (externalMcpMemoryContextForMainChat) {
         console.log("[MCP Memory] 注入 systemPrompt:", externalMcpMemoryContextForMainChat.length);
         systemPrompt += '\n\n' + externalMcpMemoryContextForMainChat;
+      }
+
+      // 心潮「此刻」是短动态状态，不是长期记忆，也不由模型主动调用。
+      // 放在外部 MCP 记忆之后、工具目录之前；读不到时不注入，不影响已有内容。
+      if (shouldEnableExternalMcpForThisChat && window.XinchaoIntegration && typeof window.XinchaoIntegration.buildPromptBlock === 'function') {
+        try {
+          const xinchaoNowContextForMainChat = await window.XinchaoIntegration.buildPromptBlock(chat);
+          if (xinchaoNowContextForMainChat) {
+            systemPrompt += '\n\n' + xinchaoNowContextForMainChat;
+          }
+        } catch (error) {
+          console.warn('[Xinchao] 「此刻」读取失败，已跳过:', error && error.message ? error.message : error);
+        }
       }
 
       if (mcpToolDirectoryPromptForMainChat) {

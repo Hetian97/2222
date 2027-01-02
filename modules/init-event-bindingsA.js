@@ -1703,6 +1703,10 @@ window.initEventBindingsA = async function(state, db) {
         chat.history.push(msg);
         await db.chats.put(chat);
         if (!chat.isGroup && window.CharacterBond) window.CharacterBond.onMessageSaved(chat, msg);
+        // 新消息立即回传心潮心跳；幂等 event_id 与本地记录防止重试/重新生成重复计入。
+        if (!chat.isGroup && window.XinchaoIntegration && typeof window.XinchaoIntegration.notifyLatestUserMessage === 'function') {
+          window.XinchaoIntegration.notifyLatestUserMessage(chat);
+        }
         renderChatList();
 
       })();
